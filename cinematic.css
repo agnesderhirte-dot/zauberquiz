@@ -1,0 +1,94 @@
+/* Cinematic Great Hall theme. Gameplay, questions and saved data stay in index.html. */
+:root{--gold:#c8a86c;--gold2:#876b3d;--parch:#efe2c7;--night:#0b1013;--ink:#30291f;--shadow:0 12px 40px #0006;--read:Georgia,"Times New Roman",serif}
+html{font-size:18px;color-scheme:dark}
+body{background:#0b1013;color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#080e14cf,#080e14de),url('assets/great-hall.png') center/cover;z-index:0}
+#deco{display:none}
+.screen{max-width:1600px;margin:auto;padding:clamp(20px,3vw,48px);gap:20px;min-height:100svh}
+h1{font-family:var(--cinzel);background:none;color:#eee1c5;filter:none;text-shadow:0 3px 24px #0008;font-weight:700;letter-spacing:-.025em}
+h2,.topbar h2{line-height:1.35}
+.sub{color:#d9cdb7;font-size:1.2rem;line-height:1.6}
+.orn{font-size:.9rem;opacity:.65;text-shadow:none}
+.card,.qbox,.team,.qcard,.revealbar,.stat div{background:var(--paper),linear-gradient(115deg,#eee4ce,#ddccaa);border:1px solid #aa8b56;border-radius:5px;outline:1px solid #9a7a3d55;outline-offset:-7px;box-shadow:inset 0 0 40px #78521d15,0 16px 45px #0005}
+.card{padding:28px}.qbox{border-radius:5px}
+.btn{font-family:var(--cinzel);font-size:1rem;letter-spacing:.035em;border:1px solid #aa8b56;border-radius:3px;background:linear-gradient(120deg,#304940,#172e27);color:#f5e9d1;box-shadow:inset 0 1px #ffffff18,0 5px 16px #0004;padding:15px 24px;transition:background .2s,transform .2s,box-shadow .2s;text-shadow:none}
+.btn.blue{background:linear-gradient(120deg,#2b4052,#152a3a)}
+.btn.purple{background:linear-gradient(120deg,#514535,#30271e)}
+.btn.pink{background:linear-gradient(120deg,#663536,#3b1b20)}
+.btn.orange{background:linear-gradient(120deg,#72542b,#4b361d)}
+.btn.ghost{background:#e8dcc3;color:#352b1e;border-color:#967a4b;box-shadow:none}
+.btn:hover:not(:disabled){filter:none;box-shadow:inset 0 0 24px #d5b67718,0 6px 25px #0005;transform:translateY(-2px);border-color:#e4c990}
+.btn:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #e8c77d;outline-offset:4px}
+.homebtns{max-width:850px}.homebtns .btn{font-size:1.15rem;padding:24px}.homebtns small{line-height:1.5;font-weight:400}
+select,input,textarea{color-scheme:light;border:1px solid #9e855e;border-radius:3px;background:#faf3e4;color:#30291f;font-size:1.1rem}
+.topbar h2,.qnum,.banner2,.note,.tipp{background:#111b20e8;border:1px solid #9c80544d;border-radius:3px;color:#e3cfaa;text-shadow:none}
+.catcard,.picktile,.introcard,.opt,.s-opt,.s-team,.pickban,.chip,.team .th,.pod .blk,.hroom{border-radius:4px;border:1px solid #aa8b56;background-color:color-mix(in srgb,var(--c) 55%,#202322);background-image:linear-gradient(140deg,#ffffff0a,#00000035);box-shadow:inset 0 1px #ffffff18,0 5px 16px #0003;text-shadow:0 1px 3px #0008}
+.catcard .em,.picktile .em{font-size:2.1rem;filter:sepia(.4);margin-bottom:10px}
+.catcard.off{opacity:.55}.picktile{padding:22px 14px}
+.opt.right{outline:4px solid #dfe9b9;box-shadow:0 0 30px #b4ce7144}
+.opt .sh,.s-opt .sh{filter:none;opacity:.8}
+.qemoji{animation:none;filter:sepia(.2)}
+.timer{background:conic-gradient(#c8a86c var(--p),#ffffff16 0)}.timer span{background:#18272e;color:#f5e4bd}
+.timer.hurry span{background:#8c292b}
+.pchip,.tdot,.answered,.net,.s-head{background:#e9dfcb;border-radius:4px;color:#30291f}
+.pchip:hover{background:#d9c6a5}.pchip{animation:none}
+.plist li:nth-child(odd),.ea{background:#b89e6520}
+.info{background:#faf0d7;border-left:3px solid #7d8751;border-radius:3px;color:#30291f}
+.code{color:#593d21}.warn{border-width:1px;border-radius:3px}
+.corner button,.corner .cc{background:#172129ed;color:#ead8b6;border:1px solid #a68b5755;border-radius:3px;box-shadow:0 2px 12px #0005}
+.edbar{background:#101a20e8;border-radius:4px;border:1px solid #a68b5766}
+.tab{border-radius:3px;background:#dfd3bc}.tab.on{background:color-mix(in srgb,var(--c) 55%,#202322)}
+.crest{animation:none;filter:none;width:110px}.hero{animation:none}
+.hatsvg{width:100%;height:auto;object-fit:contain;animation:hat-breathe 6s ease-in-out infinite;filter:drop-shadow(0 14px 22px #0008);border-radius:12px}
+@keyframes hat-breathe{50%{transform:translateY(-5px) rotate(1deg)}}
+#hatov{background:radial-gradient(ellipse at 50% 30%,#352b20,#080f15);padding:24px;gap:12px;overflow:auto}
+#hathat{width:min(520px,65vw);max-height:44svh;display:flex;justify-content:center}
+#hathat .hatsvg{max-height:44svh;width:auto;max-width:100%}
+.talk .hatsvg{animation:hat-speaking .65s ease-in-out infinite alternate}
+@keyframes hat-speaking{to{transform:rotate(-2deg) translateY(-4px)}}
+.sorting-caption{font-family:var(--cinzel);font-size:.8rem;letter-spacing:.2em;color:#c5ab7d}
+.hname{font-size:clamp(2rem,5vw,4rem);text-shadow:none}.hsay{line-height:1.5}.hroom{box-shadow:0 0 25px #caa76a22}
+.entry-seal{font-family:var(--cinzel);font-size:1.8rem;border:1px solid #8a6c38;border-radius:50%;width:70px;height:70px;display:grid;place-items:center;margin:0 auto 22px;color:#6b512b}
+.entry-back{display:block;margin:20px auto 0;background:none;border:0;text-decoration:underline;text-underline-offset:5px;color:#59472d;font:inherit;cursor:pointer}
+.pinbox .s-big{font-size:2rem;filter:sepia(1)}
+#toast{background:#15242b;color:#f0dfbb;border:1px solid #aa8b56;border-radius:4px}
+/* The opening screen is a scene, with controls placed in its quiet left side. */
+.welcome{position:relative;max-width:none;min-height:100svh;color:#e8ddc8;padding:32px clamp(24px,6vw,112px);gap:0;isolation:isolate}
+.welcome::before{content:"";position:absolute;inset:0;z-index:-2;background:url('assets/great-hall.png') 65% center/cover no-repeat}
+.welcome::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050c12d9 0%,#050c1270 40%,transparent 72%),linear-gradient(0deg,#070e13d9,transparent 25%,transparent 75%,#070e1355)}
+.welcome-header{display:flex;align-items:center;gap:15px;font-family:var(--cinzel);font-size:.94rem;letter-spacing:.12em}
+.school-mark{font-size:1.3rem;letter-spacing:0;border:1px solid #ac925c;border-radius:40% 40% 45% 45%;padding:12px 10px;color:#dbc294}
+.brand-location{display:block;font:normal .62rem/1.8 Arial,sans-serif;letter-spacing:.2em;color:#b1ac9f}
+.edition{margin-left:auto;font:normal .65rem Arial,sans-serif;letter-spacing:.2em;color:#b8ad96}
+.welcome-main{width:min(650px,58%);padding:clamp(56px,10vh,120px) 0 70px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.eyebrow{display:flex;align-items:center;gap:12px;font:normal .64rem/1.7 Arial,sans-serif;letter-spacing:.19em;color:#c8ad7b;margin-bottom:25px}
+.eyebrow span{width:30px;height:1px;background:#b5965d}
+.welcome h1{font-family:var(--cinzel);font-size:clamp(2.6rem,5.2vw,5.3rem);line-height:1.12;letter-spacing:-.045em;margin:0 0 22px;color:#f1e7d4;font-weight:700}
+.welcome h1 em{font-style:normal;color:#d1b27b}
+.welcome-copy{font-size:clamp(1.1rem,1.8vw,1.55rem);line-height:1.55;color:#e6ded1;margin:0}
+.welcome-rule{display:flex;align-items:center;gap:18px;color:#a98c53;font-size:.7rem;margin:25px 0}
+.welcome-rule::before,.welcome-rule::after{content:"";width:65px;height:1px;background:linear-gradient(90deg,#b39558,transparent)}
+.welcome-rule::before{transform:rotate(180deg)}
+.invitation{font:normal .9rem/1.8 Arial,sans-serif;color:#bdbbb2;margin:0 0 28px}
+.welcome-actions{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.welcome .enter-game{background:linear-gradient(120deg,#b79b63,#dac18b 50%,#b39a69);color:#201e18;border:1px solid #d6bd87;padding:18px 26px;box-shadow:0 4px 24px #0008;font-size:.95rem;text-align:left}
+.welcome .enter-game small{display:block;font:normal .7rem/1.5 Arial,sans-serif;margin-top:5px;color:#403827}
+.teacher-link{border:0;border-bottom:1px solid #ad8d5659;padding:12px 0;background:none;color:#e0cfac;font-family:var(--cinzel);font-size:.9rem;text-align:left;cursor:pointer}
+.teacher-link small{display:block;font:normal .65rem/1.6 Arial,sans-serif;color:#aaa99f;margin-top:6px}
+.teacher-link:hover{color:#fff3d4;border-color:#dfc387}
+.welcome-footer{display:flex;justify-content:space-between;align-items:center;gap:25px;border-top:1px solid #bca17330;padding-top:22px;font:normal .6rem/1.7 Arial,sans-serif;letter-spacing:.15em;color:#a8a397}
+.welcome-footer i{font-style:normal;margin:0 12px;color:#bca16c}.hat-whisper{font:italic 1rem Georgia,serif;letter-spacing:0;color:#cabb9e;text-align:right}
+@media(min-width:1500px){.welcome-main{width:55%}}
+@media(max-width:900px){.welcome{padding:24px 30px}.welcome-main{width:64%}.welcome-actions{gap:16px}.welcome h1{font-size:clamp(2.5rem,6vw,4rem)}.hat-whisper{max-width:230px}.qbottom{flex-wrap:wrap}}
+@media(max-width:600px){
+ html{font-size:16px}.screen{padding:20px 16px;gap:16px}.card{padding:24px 20px}.topbar h2{font-size:1.3rem}.qtop{flex-wrap:wrap}.qnum{font-size:1.1rem}.qtop .chip{font-size:1rem}.qtext{font-size:1.65rem}.qbox{padding:24px 18px;gap:12px}.qemoji{font-size:2rem}.opts{gap:12px}.opt{padding:14px 12px;font-size:1.2rem;gap:8px;min-height:100px}.opt .cnt{font-size:1rem;padding:4px}.timer{width:72px;height:72px}.timer span{width:58px;height:58px;font-size:1.7rem}.answered{font-size:1rem}.teams{gap:10px}.team .th{font-size:.95rem}.erow{grid-template-columns:1fr}.corner{left:8px;bottom:8px}.corner button{font-size:.9rem;padding:9px}.homebtns{grid-template-columns:1fr}.sorting-caption{font-size:.7rem}.hroom{padding:12px 22px;font-size:1.7rem}
+ .welcome{padding:22px 24px;min-height:100svh}.welcome::before{background-size:auto 480px;background-position:75% 0;background-color:#080e13}.welcome::after{background:linear-gradient(0deg,#080e13 0%,#080e13 34%,#080e13e8 49%,#080e1300 77%,#080e1344)}
+ .welcome-header{font-size:.8rem;gap:12px}.school-mark{padding:9px 8px;font-size:1.15rem}.edition{display:none}.brand-location{font-size:.58rem}.welcome-main{width:100%;padding:290px 0 32px;justify-content:flex-start}.eyebrow{font-size:.57rem;letter-spacing:.14em;gap:8px;margin-bottom:16px}.eyebrow span{width:20px}.welcome h1{font-size:clamp(2.8rem,10vw,3.8rem);margin-bottom:18px}.welcome-copy{font-size:1.2rem;line-height:1.5}.welcome-rule{margin:18px 0}.invitation{font-size:.88rem;margin-bottom:22px}.welcome-actions{width:100%;gap:16px;align-items:stretch}.welcome .enter-game{width:100%;text-align:center;padding:18px}.teacher-link{width:100%;text-align:center;padding:10px}.welcome-footer{padding-top:18px;display:block;font-size:.56rem;letter-spacing:.1em}.hat-whisper{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.welcome .enter-game small,.teacher-link small{font-size:.78rem}
+.brand-location,.edition,.eyebrow,.welcome-footer{font-size:.67rem}
+@media(max-width:600px){.welcome::before{background-position:100% 0}.welcome .enter-game small,.teacher-link small{font-size:.875rem}.brand-location,.eyebrow,.welcome-footer{font-size:.75rem}.eyebrow{letter-spacing:.08em}}
+.board>* ,.pickwrap>*{min-width:0}
+@media(max-width:600px){.ptbl{font-size:1rem;width:100%;table-layout:fixed}.ptbl td:nth-child(2){white-space:normal;overflow-wrap:anywhere}.ptbl td,.ptbl th{padding:7px 5px}.ptbl td:first-child,.ptbl th:first-child{width:3rem}.ptbl td:last-child,.ptbl th:last-child{width:4.5rem}.ptbl .tsw{margin-right:4px}.board .card{padding:20px 12px}.plist li{font-size:1.05rem}.qhead{flex-wrap:wrap}.qcard input,.qcard textarea{max-width:100%;min-width:0}}

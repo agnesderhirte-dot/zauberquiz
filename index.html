@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Das große Zauberquiz · Klasse 6 · Don Bosco Gymnasium Essen</title>
 <!-- PeerJS: direkte Verbindung Smartboard <-> iPads (WebRTC), kein eigener Server, keine Accounts -->
@@ -368,6 +368,9 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 @media(max-width:700px){.pickgrid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="cinematic.css">
+<link rel="preload" as="image" href="assets/great-hall.png">
+<meta name="theme-color" content="#0b1013">
 </head>
 <body>
 <div id="deco"></div>
@@ -558,38 +561,8 @@ function confetti(n=160){
     document.body.appendChild(d); setTimeout(()=>d.remove(),8000);
   }
 }
-(function deco(){
-  // funkelnde Sterne + schwebende Kerzen und Zauber-Dinge
-  const stars = Array.from({length:70}, (_,i) => `<i class="st" style="left:${(i*137)%100}%;top:${(i*53)%100}%;animation-delay:${-(i%9)*.4}s;transform:scale(${.6+(i%3)*.5})"></i>`).join('');
-  const em=['🦉','🧹','🗝️','✨','📜','🔮'];
-  const floaters = em.map((e,i)=>`<span class="fl" style="left:${(i*67+8)%90}%;top:${(i*29+10)%45}%;animation-delay:${-i*1.4}s">${e}</span>`).join('');
-  // schwebende Kerzen wie in der großen Halle
-  const candles = Array.from({length:14}, (_,i) => `<i class="candle" style="left:${(i*7.3+3)%97}%;top:${4+((i*23)%38)}%;animation-delay:${-i*.7}s;transform:scale(${.7+(i%4)*.15})"></i>`).join('');
-  // Schloss-Silhouette mit leuchtenden Fenstern (selbst gezeichnet)
-  const W = [[393,170],[393,200],[578,140],[578,175],[578,210],[460,222],[490,222],[520,222],[630,205],[660,205],[690,205],[720,205],[762,150],[762,185],[830,225],[343,232],[1010,215],[180,235]];
-  const castle = `<svg class="castle" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><filter id="wglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-    <path d="M0 320V215Q120 150 260 200Q380 120 520 190Q640 140 760 180Q900 110 1040 190Q1120 160 1200 185V320Z" fill="#141a45"/>
-    <path d="M0 320V255Q150 205 300 245Q450 200 600 240Q780 195 950 245Q1080 210 1200 248V320Z" fill="#0c1030"/>
-    <g fill="#05070f">
-      <path d="M250 320Q600 245 950 320Z"/>
-      <rect x="320" y="212" width="60" height="110"/><polygon points="314,212 350,160 386,212"/>
-      <rect x="380" y="150" width="40" height="172"/><polygon points="372,150 400,66 428,150"/>
-      <rect x="440" y="192" width="120" height="130"/>
-      <path d="M440 192h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10z"/>
-      <rect x="560" y="112" width="50" height="210"/><polygon points="550,112 585,14 620,112"/>
-      <rect x="610" y="172" width="140" height="150"/>
-      <path d="M610 172h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10z"/>
-      <rect x="750" y="132" width="36" height="190"/><polygon points="742,132 768,56 794,132"/>
-      <rect x="800" y="202" width="70" height="120"/><polygon points="794,202 835,148 876,202"/>
-      <rect x="995" y="200" width="34" height="122"/><polygon points="989,200 1012,150 1035,200"/>
-      <rect x="168" y="222" width="30" height="100"/><polygon points="162,222 183,180 204,222"/>
-    </g>
-    <g fill="#ffcf6b" filter="url(#wglow)" class="win">${W.map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="14" height="20"/>`).join('')}</g>
-    <g fill="#ffe3a0" class="win">${W.map(([x,y])=>`<rect x="${x}" y="${y}" width="8" height="14" rx="4"/>`).join('')}</g>
-  </svg>`;
-  $('#deco').innerHTML = stars + `<div class="moon"></div>` + candles + floaters + castle + `<div class="mist"></div>`;
-})();
+// Atmosphere is supplied by the cinematic scene; no decorative emoji layer.
+
 
 /* ------------------------------ Sound ------------------------------ */
 let AC = null, SOUND = localStorage.getItem('quizArena.sound') !== 'off';
@@ -643,15 +616,20 @@ const CREST_SVG = `<svg class="crest" viewBox="0 0 200 262" aria-label="Wappen d
 </svg>`;
 function renderHome(){
   if (isTeacher()) return renderTeacher();
-  app.innerHTML = `<div class="screen center">
-    ${CREST_SVG}
-    <h1>Das große Zauberquiz</h1>
-    <div class="orn">✦ ⚡ ✦</div>
-    <div class="sub">Klasse 6 · Don Bosco Gymnasium Essen · mit Frau Albrecht</div>
-    <div class="homebtns" style="margin-top:20px">
-      <button class="btn purple" onclick="askCode()">📱 Mitspielen<small>als Schüler/in mit dem Spiel-Code</small></button>
-      <button class="btn pink" onclick="renderLogin()">🔐 Lehrerzimmer<small>Spiel starten · Fragen bearbeiten</small></button>
-    </div>
+  app.innerHTML = `<div class="screen welcome">
+    <header class="welcome-header"><span class="school-mark" aria-hidden="true">VI</span><span>DON BOSCO<span class="brand-location">GYMNASIUM · ESSEN</span></span><span class="edition">DAS QUIZ DER KLASSE 6</span></header>
+    <main class="welcome-main">
+      <div class="eyebrow"><span></span> WILLKOMMEN IN DER GROSSEN HALLE</div>
+      <h1>Das große<br><em>Zauberquiz</em></h1>
+      <p class="welcome-copy">Ein Hut. Sechs Teams.<br>Und ein Abend voller kluger Köpfe.</p>
+      <div class="welcome-rule" aria-hidden="true">✦</div>
+      <p class="invitation">Der Sprechende Hut erwartet euch.<br>Nehmt Platz und stellt euer Wissen auf die Probe.</p>
+      <div class="welcome-actions">
+        <button class="btn enter-game" onclick="askCode()">Die Halle betreten<small>Mit dem Spiel-Code mitspielen</small></button>
+        <button class="teacher-link" onclick="renderLogin()">Lehrerzimmer<small>Spiel leiten &amp; Fragen bearbeiten</small></button>
+      </div>
+    </main>
+    <footer class="welcome-footer"><span>FÜR DIE KLASSE 6 <i>·</i> MIT FRAU ALBRECHT</span><span class="hat-whisper">„Ich weiß genau, wohin du gehörst …“</span></footer>
   </div>`;
 }
 
@@ -667,11 +645,11 @@ function renderLogin(){
   app.innerHTML = `<div class="screen center"><div class="card pinbox" style="max-width:480px;width:100%">
     <div class="s-big">🔐</div><h2>Lehrerzimmer</h2>
     <p>${has ? 'Bitte die Lehrer-PIN eingeben.' : 'Erster Besuch: Bitte eine PIN (4–8 Ziffern) festlegen. Sie gilt für diesen Browser/dieses Gerät.'}</p>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
-    ${has ? '' : '<p style="margin:.8em 0 .3em">PIN wiederholen:</p><input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">'}
+    <input aria-label="Lehrer-PIN" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    ${has ? '' : '<p style="margin:.8em 0 .3em">PIN wiederholen:</p><input aria-label="Lehrer-PIN wiederholen" id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">'}
     <div class="row" style="justify-content:center;margin-top:18px">
-      <button class="btn ghost" onclick="renderHome()">← Zurück</button>
-      <button class="btn" onclick="doLogin()">${has ? 'Eintreten' : 'PIN speichern'} ➜</button></div>
+      <button class="btn ghost" onclick="renderHome()">Zurück</button>
+      <button class="btn" onclick="doLogin()">${has ? 'Eintreten' : 'PIN speichern'}</button></div>
     ${has ? '<p style="margin-top:16px"><a href="#" onclick="forgotPin();return false" style="color:#5a1a8a">PIN vergessen?</a></p>' : ''}
   </div></div>`;
   app.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
@@ -705,25 +683,26 @@ function renderTeacher(){
     <div class="orn">✦ ⚡ ✦</div>
     <div class="sub">${n} Fragen im Fragenpool · pro Spiel werden ${SETUP.total} zufällig gezogen</div>
     <div class="homebtns" style="margin-top:20px">
-      <button class="btn" onclick="renderSetup('mixed')">🔀 Spiel „Gemischt“<small>20 Fragen quer durch alle Kategorien</small></button>
-      <button class="btn blue" onclick="renderSetup('pick')">🎯 Spiel „Kategorie-Wahl“<small>Das Gewinner-Team wählt die nächste Kategorie</small></button>
-      ${saved ? `<button class="btn orange" onclick="resumeHost()">⏯️ Spiel fortsetzen<small>Code ${esc(saved.code)} · ${Object.keys(saved.players||{}).length} Spieler/innen</small></button>` : ''}
-      <button class="btn pink" onclick="renderEditor()">✏️ Fragen bearbeiten<small>hinzufügen · ändern · löschen</small></button>
+      <button class="btn" onclick="renderSetup('mixed')">Spiel „Gemischt“<small>20 Fragen quer durch alle Kategorien</small></button>
+      <button class="btn blue" onclick="renderSetup('pick')">Spiel „Kategorie-Wahl“<small>Das Gewinner-Team wählt die nächste Kategorie</small></button>
+      ${saved ? `<button class="btn orange" onclick="resumeHost()">Spiel fortsetzen<small>Code ${esc(saved.code)} · ${Object.keys(saved.players||{}).length} Spieler/innen</small></button>` : ''}
+      <button class="btn pink" onclick="renderEditor()">Fragen bearbeiten<small>hinzufügen · ändern · löschen</small></button>
     </div>
     <div class="row" style="justify-content:center;margin-top:10px">
-      <button class="btn ghost" onclick="changePin()">🔑 PIN ändern</button>
-      <button class="btn ghost" onclick="logout()">🚪 Abmelden</button>
+      <button class="btn ghost" onclick="changePin()">PIN ändern</button>
+      <button class="btn ghost" onclick="logout()">Abmelden</button>
     </div>
   </div>`;
 }
 function askCode(){
   app.innerHTML = `<div class="screen center"><div class="card" style="max-width:480px;width:100%">
-    <div class="s-big">📱</div><h2>Spiel-Code eingeben</h2>
+    <div class="entry-seal" aria-hidden="true">VI</div><h2>Die Halle betreten</h2>
     <p>Der Code steht auf dem Smartboard.</p>
-    <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" style="font-size:2rem;text-align:center;letter-spacing:.3em;width:100%;text-transform:uppercase" placeholder="ABCDE">
-    <div style="margin-top:16px"><button class="btn big" onclick="go()">Weiter ➜</button></div>
+    <input id="code" aria-label="Spiel-Code" maxlength="5" autocomplete="off" autocapitalize="characters" style="font-size:2rem;text-align:center;letter-spacing:.3em;width:100%;text-transform:uppercase" placeholder="ABCDE">
+    <div style="margin-top:16px"><button class="btn big" onclick="go()">Mitspielen</button><button class="entry-back" onclick="renderHome()">Zurück zur Halle</button></div>
   </div></div>`;
   window.go = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length===5) location.href = location.pathname + '?join=' + c; else toast('Der Code hat 5 Zeichen'); };
+  $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   $('#code').focus();
 }
 
@@ -739,7 +718,7 @@ function renderSetup(mode){
   if (mode){ SETUP.mode = mode; localStorage.setItem('quizArena.setup', JSON.stringify(SETUP)); }
   const phCount = QSTORE.fa.filter(isPH).length;
   app.innerHTML = `<div class="screen">
-    <div class="topbar"><button class="btn ghost" onclick="readSetup();renderTeacher()">← Zurück</button><h2>${SETUP.mode === 'pick' ? '🎯 Kategorie-Wahl' : '🔀 Gemischt'} – Spiel einrichten</h2></div>
+    <div class="topbar"><button class="btn ghost" onclick="readSetup();renderTeacher()">Zurück</button><h2>${SETUP.mode === 'pick' ? '🎯 Kategorie-Wahl' : '🔀 Gemischt'} – Spiel einrichten</h2></div>
     <div class="card"><h2>Spielmodus</h2>
       <div class="catgrid">
         <div class="catcard ${SETUP.mode !== 'pick' ? '' : 'off'}" style="--c:#1f6f46" onclick="readSetup();renderSetup('mixed')"><span class="tick">${SETUP.mode !== 'pick' ? '✅' : '⬜'}</span>
@@ -766,7 +745,7 @@ function renderSetup(mode){
     <div class="row"><span class="note">${SETUP.mode === 'pick'
       ? 'Die Teams wählen selbst – aus jeder Kategorie kommt jede Frage nur einmal.'
       : 'Die Fragen werden gleichmäßig auf die Kategorien verteilt und bunt gemischt – jedes Spiel ist anders.'}</span><span class="grow"></span>
-      <button class="btn big" onclick="createGame()" ${SETUP.cats.length?'':'disabled'}>Spiel öffnen ➜</button></div>
+      <button class="btn big" onclick="createGame()" ${SETUP.cats.length?'':'disabled'}>Spiel öffnen</button></div>
   </div>`;
 }
 function readSetup(){
@@ -1124,23 +1103,16 @@ function lobbyTeams(){
 }
 function lobbyButtons(){
   const n = Object.keys(H.players).length;
-  if (H.sorting) return `<button class="btn big" disabled>🎩 Der Hut überlegt …</button>`;
-  if (hatMode() && !H.sorted) return `<button id="primary" class="btn big purple" onclick="sortingHat()" ${n ? '' : 'disabled'}>🎩 Sprechender Hut: Teams verteilen</button>`;
-  return `${hatMode() ? `<button class="btn purple" onclick="sortingHat()">🔀 Nochmal mischen</button>` : ''}
-    <button id="primary" class="btn big" onclick="goNext()" ${n ? '' : 'disabled'}>Quiz starten 🚀</button>`;
+  if (H.sorting) return `<button class="btn big" disabled>Der Hut überlegt …</button>`;
+  if (hatMode() && !H.sorted) return `<button id="primary" class="btn big purple" onclick="sortingHat()" ${n ? '' : 'disabled'}>Sprechender Hut: Teams verteilen</button>`;
+  return `${hatMode() ? `<button class="btn purple" onclick="sortingHat()">Nochmal mischen</button>` : ''}
+    <button id="primary" class="btn big" onclick="goNext()" ${n ? '' : 'disabled'}>Quiz starten</button>`;
 }
 
 /* ---------- Der Sprechende Hut ----------
    Mischt alle Namen und verteilt sie reihum auf die 6 Räume → Gruppen unterscheiden sich
    höchstens um 1 Person, und wer zusammen sitzt, entscheidet der Zufall. */
-const HAT_SVG = `<svg class="hatsvg" viewBox="0 0 200 190" aria-label="Sprechender Hut">
-  <path d="M42 158 L72 92 Q58 70 70 48 Q86 24 104 14 Q112 10 110 22 Q104 40 118 60 L150 158 Z" fill="#7a5230" stroke="#3e2a14" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M70 48 Q92 58 116 54" fill="none" stroke="#3e2a14" stroke-width="3"/>
-  <path d="M88 30 l10 6 M120 120 l12 -4 M60 130 l10 4" stroke="#5c3b1c" stroke-width="3"/>
-  <path class="brow" d="M74 96 q12 -10 24 0 M106 94 q12 -10 24 0" fill="none" stroke="#3e2a14" stroke-width="5" stroke-linecap="round"/>
-  <path class="mouth" d="M82 126 q22 16 44 0" fill="#2a1a0b" stroke="#3e2a14" stroke-width="4" stroke-linecap="round"/>
-  <ellipse cx="96" cy="160" rx="86" ry="18" fill="#6b4626" stroke="#3e2a14" stroke-width="4"/>
-</svg>`;
+const HAT_SVG = `<img class="hatsvg" src="assets/sorting-hat.png" alt="Der Sprechende Hut aus altem, gefaltetem Leder" width="1536" height="1024">`;
 const HAT_SAYS = ['Hmm … schwierig. Sehr schwierig …', 'Ich sehe viel Mut …', 'Oh, ein kluger Kopf!', 'Interessant … sehr interessant …',
   'Ich weiß genau, wohin du gehörst …', 'Viel Fantasie, das gefällt mir …', 'Ein treues Herz …', 'Lass mich überlegen …'];
 function sortingHat(){
@@ -1152,9 +1124,9 @@ function sortingHat(){
   H.sorting = true; H.sorted = false; H.hatFast = false;
   refreshLive(); broadcast();
   const ov = document.createElement('div'); ov.id = 'hatov';
-  ov.innerHTML = `<div id="hathat">${HAT_SVG}</div><div class="hname" id="hname"></div><div class="hsay" id="hsay"></div>
+  ov.innerHTML = `<div class="sorting-caption">DIE ZEREMONIE DER ZUTEILUNG</div><div id="hathat">${HAT_SVG}</div><div class="hname" id="hname"></div><div class="hsay" id="hsay"></div>
     <div id="hroom" class="hroom" style="visibility:hidden">&nbsp;</div><div class="hprog" id="hprog"></div>
-    <button class="btn ghost" onclick="H.hatFast=true">⏩ Schneller</button>`;
+    <button class="btn ghost" onclick="H.hatFast=true">Schneller</button>`;
   document.body.appendChild(ov);
   let i = 0;
   const step = () => {
@@ -1189,7 +1161,7 @@ function finishHat(){
 function renderLobby(){
   const isFile = location.protocol === 'file:';
   app.innerHTML = `<div class="screen">
-    <div class="topbar"><button class="btn ghost" onclick="quitGame()">✖ Beenden</button><h2>📲 Mit dem iPad beitreten!</h2><span class="net" id="net"></span></div>
+    <div class="topbar"><button class="btn ghost" onclick="quitGame()">Beenden</button><h2>📲 Mit dem iPad beitreten!</h2><span class="net" id="net"></span></div>
     ${isFile ? `<div class="warn">⚠️ Diese Datei ist nur lokal geöffnet (file://). Die iPads können den QR-Code so nicht öffnen.
       Bitte die Datei ins Internet hochladen (z. B. GitHub Pages oder Netlify) und von dort auf dem Smartboard öffnen. Zum Testen am selben Gerät:
       zweiten Tab mit „📱 Mitspielen“ und dem Code öffnen.</div>` : ''}
@@ -1219,7 +1191,7 @@ function renderIntro(){
   app.innerHTML = `<div class="screen center">
     <div class="banner2">Runde ${H.qi + 1} von ${totalQ()} · ${t ? `${t.emoji} ${esc(t.name)} hat gewählt:` : 'Gewählt wurde:'}</div>
     <div class="introcard" style="--c:${cat.color}"><div class="intro">${cat.emoji}</div><h1>${cat.name}</h1></div>
-    <button id="primary" class="btn big" onclick="startQuestion()">Los geht's! ➜</button>
+    <button id="primary" class="btn big" onclick="startQuestion()">Los geht's!</button>
   </div>`;
 }
 // Punktetabelle der Räume (gut lesbar für die letzte Reihe)
@@ -1240,8 +1212,7 @@ function renderPick(){
       : t ? `${t.emoji} <b>${esc(t.name)}</b> wählt die Kategorie!` : '🎲 Die Lehrkraft wählt die Kategorie'}</div></div>
     <div class="pickwrap">
       <div class="pickgrid">${CATS.filter(c => H.pool[c.id]).map(c => { const n = H.pool[c.id].length;
-        return `<button class="picktile" style="--c:${c.color}" ${n && !H.drawing ? '' : 'disabled'} onclick="hostPick('${c.id}','Lehrkraft')">
-          <span class="em">${c.emoji}</span><b>${c.name.replace('Allgemeinwissen','Allgemein&shy;wissen')}</b><small>${n ? n + ' Fragen übrig' : 'leer'}</small></button>`; }).join('')}</div>
+        return `<button class="picktile" style="--c:${c.color}" ${n && !H.drawing ? '' : 'disabled'} onclick="hostPick('${c.id}','Lehrkraft')"><span class="em">${c.emoji}</span><b>${c.name.replace('Allgemeinwissen','Allgemein&shy;wissen')}</b><small>${n ? n + ' Fragen übrig' : 'leer'}</small></button>`; }).join('')}</div>
       <div class="card">${scoreTable()}</div>
     </div>
   </div>`;
@@ -1263,7 +1234,7 @@ function renderQuestion(){
   const q = H.questions[H.qi];
   app.innerHTML = `<div class="screen">${qHeader(q)}${optTiles(q, false)}
     <div class="qbottom"><span class="answered" id="answered"></span><div class="tdots" id="tdots"></div>
-    <button id="primary" class="btn orange" onclick="reveal()">Auflösen ➜</button></div></div>`;
+    <button id="primary" class="btn orange" onclick="reveal()">Auflösen</button></div></div>`;
   updateAnswered();
 }
 function updateAnswered(){
@@ -1290,8 +1261,8 @@ function renderReveal(){
       ? `<div class="pickban" style="--c:${TEAMS[H.roundWinner].color}">🏆 ${TEAMS[H.roundWinner].emoji} <b>${esc(TEAMS[H.roundWinner].name)}</b> gewinnt die Runde${last ? '!' : ' und wählt als Nächstes!'}</div>`
       : `<div class="pickban" style="--c:#475569">Keiner hat gepunktet${last ? '.' : ' – nächste Wahl wird ausgelost 🎲'}</div>`) : ''}
     <div class="row"><span class="grow"></span>
-      ${last ? `<button id="primary" class="btn big pink" onclick="showBoard()">🏆 Endstand ➜</button>`
-             : `<button class="btn purple" onclick="showBoard()">🏆 Zwischenstand</button><button id="primary" class="btn big" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ➜' : 'Nächste Frage ➜'}</button>`}
+      ${last ? `<button id="primary" class="btn big pink" onclick="showBoard()">Endstand</button>`
+             : `<button class="btn purple" onclick="showBoard()">Zwischenstand</button><button id="primary" class="btn big" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ' : 'Nächste Frage '}</button>`}
     </div></div>`;
   if (right.length && right.length === ps.length) confetti(80);
 }
@@ -1312,8 +1283,8 @@ function renderBoard(){
   const last = H.qi + 1 >= totalQ();
   app.innerHTML = `<div class="screen">
     <div class="topbar"><h2 class="grow">🏆 ${last ? 'Endstand' : 'Zwischenstand'} nach ${isPick() ? 'Runde' : 'Frage'} ${H.qi + 1}</h2>
-      ${last ? `<button id="primary" class="btn pink" onclick="endGame()">🎉 Siegerehrung ➜</button>`
-             : `<button id="primary" class="btn" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ➜' : 'Nächste Frage ➜'}</button>`}</div>
+      ${last ? `<button id="primary" class="btn pink" onclick="endGame()">Siegerehrung</button>`
+             : `<button id="primary" class="btn" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ' : 'Nächste Frage '}</button>`}</div>
     <div class="board">
       <div class="card">${scoreTable()}</div>
       <div class="card"><h2>⭐ Beste Einzelspieler</h2>${playerList(8)}</div>
@@ -1329,16 +1300,16 @@ function renderEnd(){
     <div class="podium">${order.map((t,i) => t ? `<div class="pod"><div class="em">${t.emoji}</div><div class="nm">${t.name}<br>${t.avg} Ø</div>
       <div class="blk" style="--c:${t.color};height:${hts[i]};animation-delay:${[.6,1.2,0][i]}s">${medal(t.rank)}</div></div>` : '').join('')}</div>
     <div class="card" style="width:min(700px,100%);text-align:left"><h2>⭐ Beste Einzelspieler/innen</h2>${playerList(5)}</div>
-    <div class="row"><button class="btn ghost" onclick="showBoard()">📊 Rangliste</button>
-      <button class="btn purple" onclick="quitGame()">🏠 Neues Spiel</button></div>
+    <div class="row"><button class="btn ghost" onclick="showBoard()">Rangliste</button>
+      <button class="btn purple" onclick="quitGame()">Neues Spiel</button></div>
   </div>`;
 }
 function addCorner(){
   const c = document.createElement('div'); c.className = 'corner';
   c.innerHTML = `<span class="cc">📲 Code: <b>${H.code}</b></span>
-    <button onclick="toggleSound(this)">${SOUND ? '🔊' : '🔇'}</button>
+    <button onclick="toggleSound(this)">${SOUND ? '' : ''}</button>
     <button onclick="toggleFS()" title="Vollbild">⛶</button>
-    <button onclick="quitGame()" title="Spiel beenden">✖</button>`;
+    <button onclick="quitGame()" title="Spiel beenden"></button>`;
   app.firstElementChild.appendChild(c);
 }
 function toggleSound(b){ SOUND = !SOUND; localStorage.setItem('quizArena.sound', SOUND ? 'on' : 'off'); b.textContent = SOUND ? '🔊' : '🔇'; }
@@ -1356,7 +1327,7 @@ function renderEditor(cat){
   const list = QSTORE[EDCAT], c = catById(EDCAT);
   const bad = list.filter(q => !validQ(q)).length;
   app.innerHTML = `<div class="screen">
-    <div class="topbar"><button class="btn ghost" onclick="edSave(true);renderTeacher()">← Fertig</button><h2>✏️ Fragen bearbeiten</h2></div>
+    <div class="topbar"><button class="btn ghost" onclick="edSave(true);renderTeacher()">Fertig</button><h2>✏️ Fragen bearbeiten</h2></div>
     <div class="tabs">${CATS.map(k => `<button class="tab ${k.id===EDCAT?'on':''}" style="--c:${k.color}" onclick="edSwitch('${k.id}')">${k.emoji} ${k.name} (${QSTORE[k.id].length})</button>`).join('')}</div>
     <div class="card" style="padding:14px 18px">
       <b>${c.emoji} ${c.name}:</b> Frage eintippen, bis zu 4 Antworten, <b>richtige Antwort mit dem Kreis ✔ markieren</b>.
@@ -1365,10 +1336,10 @@ function renderEditor(cat){
     </div>
     <div id="edlist">${list.map(edCard).join('') || '<p style="color:#fff">Noch keine Fragen.</p>'}</div>
     <div class="edbar">
-      <button class="btn" onclick="edAdd()">➕ Neue Frage</button>
-      <button class="btn blue" onclick="edSave()">💾 Speichern</button>
-      <button class="btn ghost" onclick="edExport()">⬇️ Alle Fragen exportieren</button>
-      <button class="btn ghost" onclick="edImport()">⬆️ Importieren</button>
+      <button class="btn" onclick="edAdd()">Neue Frage</button>
+      <button class="btn blue" onclick="edSave()">Speichern</button>
+      <button class="btn ghost" onclick="edExport()">Alle Fragen exportieren</button>
+      <button class="btn ghost" onclick="edImport()">Importieren</button>
       <button class="btn ghost" onclick="edReset()">↺ Standardfragen</button>
     </div>
   </div>`;
@@ -1377,7 +1348,7 @@ function edCard(q, i){
   return `<div class="qcard" data-i="${i}">
     <div class="qhead"><b>Frage ${i + 1}</b>${isPH(q) ? '<span class="badge">Platzhalter – bitte anpassen</span>' : ''}
       ${!validQ(q) ? '<span class="badge" style="background:#fecaca">unvollständig</span>' : ''}
-      <button class="x" onclick="edDel(${i})" title="Löschen">🗑️</button></div>
+      <button class="x" onclick="edDel(${i})" title="Löschen"></button></div>
     <textarea class="eq" rows="2" placeholder="Frage …">${esc(q.q)}</textarea>
     <div class="eans">${[0,1,2,3].map(j => `<label class="ea" style="--c:${OPT[j].c}">
       <input type="radio" name="c${i}" value="${j}" ${q.c===j?'checked':''} title="richtige Antwort">
@@ -1510,8 +1481,7 @@ function sStats(){
 }
 function sTeamButtons(){
   const counts = (S.hello && S.hello.teams) || TEAMS.map(() => 0), max = (S.hello && S.hello.max) || 5;
-  return TEAMS.map((t,i) => `<button class="s-team ${S.team===i?'sel':''}" style="--c:${t.color}" onclick="sPick(${i})" ${counts[i] >= max ? 'disabled' : ''}>
-    <span class="em">${t.emoji}</span>${t.name}<br><small>${counts[i]}/${max}</small></button>`).join('');
+  return TEAMS.map((t,i) => `<button class="s-team ${S.team===i?'sel':''}" style="--c:${t.color}" onclick="sPick(${i})" ${counts[i] >= max ? 'disabled' : ''}><span class="em">${t.emoji}</span>${t.name}<br><small>${counts[i]}/${max}</small></button>`).join('');
 }
 function sUpdateTeams(){ const el = $('#steams'); if (el) el.innerHTML = sTeamButtons(); }
 function sPick(i){ S.team = i; sUpdateTeams(); }
@@ -1537,7 +1507,7 @@ function sRender(mode){
            <h2>Der Sprechende Hut teilt dich gleich einem Raum zu!</h2><p>Trag nur deinen Namen ein – die Teams werden fair gemischt.</p></div>`
         : `<div class="card"><h2>2. Deine Gruppe</h2><div class="s-teams" id="steams">${sTeamButtons()}</div></div>`}
       ${S.error ? `<div class="warn">⚠️ ${esc(S.error)}</div>` : ''}
-      <button class="btn big" onclick="sSubmit()">Mitspielen! 🚀</button>
+      <button class="btn big" onclick="sSubmit()">Mitspielen!</button>
     </div>`; return;
   }
   // mode === 'state'

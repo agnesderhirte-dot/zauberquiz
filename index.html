@@ -9,6 +9,10 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <!-- QR-Code-Erzeugung im Browser -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Zierschriften (frei lizenziert, über jsDelivr/Fontsource statt Google Fonts) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel-decorative@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5/400.css">
 <style>
 /* Zauberschul-Look: Nachthimmel, Kerzen, Pergament, Gold */
 :root{
@@ -204,7 +208,81 @@ select,input,textarea{font-family:inherit;font-size:1.1rem;padding:10px 12px;bor
 select,input,textarea{border-color:#d9bf7f;background:#fffbf0}
 .warn{background:#fff3cd;border-color:var(--gold2);color:var(--ink)}
 .warn a{color:#5a1a8a}
+/* Sprechender Hut */
+#hatov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+  background:radial-gradient(circle at 50% 35%,rgba(59,42,122,.96),rgba(5,7,15,.98))}
+#hathat{width:min(300px,40vw)}
+.hatsvg{width:100%;display:block;animation:wobble 2.2s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 0 30px rgba(226,184,74,.35))}
+@keyframes wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.talk .mouth{animation:talk .18s infinite alternate;transform-box:fill-box;transform-origin:center}
+.talk .brow{animation:talk .5s infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes talk{to{transform:scaleY(.35)}}
+.hname{font-size:clamp(2.5rem,6vw,5rem);color:var(--gold);font-weight:900;text-shadow:0 0 20px rgba(226,184,74,.6)}
+.hsay{color:var(--parch);font-size:clamp(1.3rem,2.5vw,2rem);font-style:italic;min-height:2.4rem}
+.hroom{font-size:clamp(2rem,5vw,4rem);font-weight:900;color:#fff;padding:10px 40px;border-radius:24px;border:4px solid var(--gold);
+  background:var(--c);box-shadow:0 0 50px rgba(226,184,74,.6);animation:pop .5s}
+.hprog{color:var(--parch);opacity:.8}
 .pinbox input{font-size:2rem;text-align:center;letter-spacing:.4em;width:100%}
+/* ================= Großes Optik-Upgrade ================= */
+:root{
+  --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .08 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  --deco:"Cinzel Decorative","Cinzel",Georgia,serif;
+  --cinzel:"Cinzel",Georgia,serif;
+  --fell:"IM Fell English","Palatino Linotype",Georgia,serif;
+}
+body{font-family:var(--fell);
+  background:radial-gradient(ellipse at 78% 8%,rgba(255,240,200,.10),transparent 30%),
+             radial-gradient(ellipse at 50% -10%,#3b2a7a 0%,#1a1442 38%,#0b1026 68%,#04060d 100%) fixed}
+/* Mond, Schloss, Nebel, Kerzen */
+#deco .moon{position:absolute;right:8%;top:6%;width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,#fffbea,#f3e3b0 55%,#cdb77a);box-shadow:0 0 60px 20px rgba(255,236,180,.25),0 0 160px 60px rgba(160,140,255,.12)}
+#deco .moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 65% 60%,rgba(150,130,90,.25) 0 12%,transparent 13%),radial-gradient(circle at 35% 70%,rgba(150,130,90,.2) 0 8%,transparent 9%)}
+#deco .castle{position:absolute;left:0;right:0;bottom:0;width:100%;height:38vh;opacity:.95}
+#deco .castle .win{animation:winGlow 4s ease-in-out infinite}
+@keyframes winGlow{0%,100%{opacity:.95}50%{opacity:.55}}
+#deco .mist{position:absolute;left:-10%;right:-10%;bottom:0;height:22vh;background:linear-gradient(transparent,rgba(120,110,190,.18) 50%,rgba(11,16,38,.9));filter:blur(6px);animation:mist 20s ease-in-out infinite alternate}
+@keyframes mist{to{transform:translateX(4%)}}
+.candle{position:absolute;width:12px;height:48px;border-radius:3px;background:linear-gradient(90deg,#d9cdb0,#fffaf0 45%,#cfc2a2);
+  animation:float 7s ease-in-out infinite;box-shadow:0 0 18px rgba(255,190,90,.25)}
+.candle::before{content:"";position:absolute;left:50%;top:-20px;width:11px;height:20px;margin-left:-5.5px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;
+  background:radial-gradient(ellipse at 50% 70%,#fff,#ffe08a 35%,#ff9d2e 70%,rgba(255,120,0,0) 75%);
+  box-shadow:0 0 20px 8px rgba(255,190,80,.45),0 0 60px 20px rgba(255,160,60,.18);animation:flick .15s infinite alternate}
+.candle::after{content:"";position:absolute;left:50%;top:-2px;width:2px;height:5px;margin-left:-1px;background:#3b2a14}
+@keyframes flick{0%{transform:scale(1,1) rotate(-2deg)}100%{transform:scale(.92,1.08) rotate(2deg)}}
+#deco .fl{opacity:.35}
+/* Überschriften in Gold */
+h1{font-family:var(--deco);font-weight:700;letter-spacing:.01em;line-height:1.1;
+  background:linear-gradient(180deg,#fff6cf 0%,#f2cf6a 40%,#b07a1c 58%,#f7dc8a 80%,#c7922e 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 0 14px rgba(226,184,74,.45)) drop-shadow(0 3px 0 #2a1a04)}
+h2,.topbar h2,.chip,.qnum,.code,.team .th,.tab,.pod .nm,.hname,.hroom,.s-team,.catcard b,.introcard h1,.answered{font-family:var(--cinzel);letter-spacing:.02em}
+.sub{font-family:var(--fell);font-size:1.45rem;color:#e9dcbc}
+.orn{color:var(--gold);font-size:1.4rem;letter-spacing:.6em;opacity:.85;margin:-4px 0 4px;text-shadow:0 0 10px rgba(226,184,74,.6)}
+.orn::before,.orn::after{content:"";display:inline-block;width:min(18vw,160px);height:2px;vertical-align:middle;margin:0 14px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+/* Pergament mit Goldrahmen */
+.card,.qbox,.team,.qcard,.revealbar,.stat div{
+  background:var(--paper),radial-gradient(ellipse at 50% 40%,#fcf3da 0%,#f2dfb0 60%,#d9b675 100%);
+  border:3px solid #c9a34a;outline:1px solid rgba(201,163,74,.7);outline-offset:-9px;
+  box-shadow:inset 0 0 45px rgba(120,70,10,.33),0 14px 40px rgba(0,0,0,.55),0 0 0 1px #5a3b07}
+.qtext{font-family:var(--fell);font-weight:400;font-size:clamp(1.8rem,3.8vw,3.2rem)}
+.team .th{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 75%,#fff 25%),var(--c) 60%,color-mix(in srgb,var(--c) 75%,#000));border:0;border-bottom:3px solid #c9a34a}
+.pchip{font-family:var(--fell);font-size:1.15rem}
+/* Edelstein-Knöpfe */
+.btn{--b:#1f6f46;font-family:var(--cinzel);letter-spacing:.03em;background-color:var(--b);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 45%,rgba(0,0,0,.25));
+  border:2px solid #e2b84a;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 #2a1a04,0 0 18px rgba(226,184,74,.25)}
+.btn.blue{--b:#1e3a8a;background-color:var(--b)}.btn.purple{--b:#4c1d95;background-color:var(--b)}
+.btn.pink{--b:#8b1a2b;background-color:var(--b)}.btn.orange{--b:#9a6412;background-color:var(--b)}
+.btn.ghost{background-color:#f3e4bf;background-image:var(--paper);color:var(--ink);text-shadow:none}
+.btn:hover:not(:disabled){filter:brightness(1.12)}
+.opt,.s-opt,.s-team,.catcard,.introcard,.hroom,.chip{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0) 40%,rgba(0,0,0,.28)),radial-gradient(circle at 20% 0%,rgba(255,255,255,.25),transparent 50%)}
+.opt,.s-opt{border:3px solid #e2b84a;box-shadow:inset 0 0 30px rgba(0,0,0,.25),0 7px 0 #2a1a04,0 0 20px rgba(226,184,74,.2)}
+.opt .sh,.s-opt .sh{filter:drop-shadow(0 0 6px rgba(255,255,255,.6))}
+.timer span{font-family:var(--cinzel)}
+.crest{width:min(210px,40vw);filter:drop-shadow(0 0 24px rgba(226,184,74,.45)) drop-shadow(0 10px 20px rgba(0,0,0,.6));animation:bounce 4s ease-in-out infinite}
+.hero{filter:drop-shadow(0 0 20px rgba(226,184,74,.5))}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -400,8 +478,34 @@ function confetti(n=160){
 (function deco(){
   // funkelnde Sterne + schwebende Kerzen und Zauber-Dinge
   const stars = Array.from({length:70}, (_,i) => `<i class="st" style="left:${(i*137)%100}%;top:${(i*53)%100}%;animation-delay:${-(i%9)*.4}s;transform:scale(${.6+(i%3)*.5})"></i>`).join('');
-  const em=['🕯️','🦉','⚡','🧹','📜','🕯️','🔮','🗝️','🪄','🕯️','🏰','✨','🕯️','📖'];
-  $('#deco').innerHTML = stars + em.map((e,i)=>`<span class="fl" style="left:${(i*71+5)%94}%;top:${(i*37+4)%88}%;animation-delay:${-i*1.1}s">${e}</span>`).join('');
+  const em=['🦉','🧹','🗝️','✨','📜','🔮'];
+  const floaters = em.map((e,i)=>`<span class="fl" style="left:${(i*67+8)%90}%;top:${(i*29+10)%45}%;animation-delay:${-i*1.4}s">${e}</span>`).join('');
+  // schwebende Kerzen wie in der großen Halle
+  const candles = Array.from({length:14}, (_,i) => `<i class="candle" style="left:${(i*7.3+3)%97}%;top:${4+((i*23)%38)}%;animation-delay:${-i*.7}s;transform:scale(${.7+(i%4)*.15})"></i>`).join('');
+  // Schloss-Silhouette mit leuchtenden Fenstern (selbst gezeichnet)
+  const W = [[393,170],[393,200],[578,140],[578,175],[578,210],[460,222],[490,222],[520,222],[630,205],[660,205],[690,205],[720,205],[762,150],[762,185],[830,225],[343,232],[1010,215],[180,235]];
+  const castle = `<svg class="castle" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><filter id="wglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <path d="M0 320V215Q120 150 260 200Q380 120 520 190Q640 140 760 180Q900 110 1040 190Q1120 160 1200 185V320Z" fill="#141a45"/>
+    <path d="M0 320V255Q150 205 300 245Q450 200 600 240Q780 195 950 245Q1080 210 1200 248V320Z" fill="#0c1030"/>
+    <g fill="#05070f">
+      <path d="M250 320Q600 245 950 320Z"/>
+      <rect x="320" y="212" width="60" height="110"/><polygon points="314,212 350,160 386,212"/>
+      <rect x="380" y="150" width="40" height="172"/><polygon points="372,150 400,66 428,150"/>
+      <rect x="440" y="192" width="120" height="130"/>
+      <path d="M440 192h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10z"/>
+      <rect x="560" y="112" width="50" height="210"/><polygon points="550,112 585,14 620,112"/>
+      <rect x="610" y="172" width="140" height="150"/>
+      <path d="M610 172h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10h10v-10h10v10z"/>
+      <rect x="750" y="132" width="36" height="190"/><polygon points="742,132 768,56 794,132"/>
+      <rect x="800" y="202" width="70" height="120"/><polygon points="794,202 835,148 876,202"/>
+      <rect x="995" y="200" width="34" height="122"/><polygon points="989,200 1012,150 1035,200"/>
+      <rect x="168" y="222" width="30" height="100"/><polygon points="162,222 183,180 204,222"/>
+    </g>
+    <g fill="#ffcf6b" filter="url(#wglow)" class="win">${W.map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="14" height="20"/>`).join('')}</g>
+    <g fill="#ffe3a0" class="win">${W.map(([x,y])=>`<rect x="${x}" y="${y}" width="8" height="14" rx="4"/>`).join('')}</g>
+  </svg>`;
+  $('#deco').innerHTML = stars + `<div class="moon"></div>` + candles + floaters + castle + `<div class="mist"></div>`;
 })();
 
 /* ------------------------------ Sound ------------------------------ */
@@ -440,11 +544,26 @@ if (typeof Peer === 'undefined'){
 }
 }
 
+// eigenes Klassen-Wappen (kein Original-Wappen): vier Räume-Farben, Blitz und die 6
+const CREST_SVG = `<svg class="crest" viewBox="0 0 200 262" aria-label="Wappen der Klasse 6">
+  <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c0"/><stop offset=".45" stop-color="#e2b84a"/><stop offset=".6" stop-color="#9a6a12"/><stop offset="1" stop-color="#f0cf75"/></linearGradient>
+  <clipPath id="cs"><path d="M20 20H180V110Q180 190 100 226Q20 190 20 110Z"/></clipPath></defs>
+  <g clip-path="url(#cs)"><rect width="100" height="120" fill="#8b1a2b"/><rect x="100" width="100" height="120" fill="#1f6f46"/>
+    <rect y="120" width="100" height="140" fill="#1e3a8a"/><rect x="100" y="120" width="100" height="140" fill="#9a6412"/></g>
+  <path d="M100 20V226M20 120H180" stroke="url(#cg)" stroke-width="7"/>
+  <path d="M20 20H180V110Q180 190 100 226Q20 190 20 110Z" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linejoin="round"/>
+  <g font-size="30" text-anchor="middle"><text x="60" y="82">🦉</text><text x="140" y="82">🧪</text><text x="60" y="178">📚</text><text x="140" y="178">🔭</text></g>
+  <circle cx="100" cy="120" r="30" fill="#1a1442" stroke="url(#cg)" stroke-width="5"/>
+  <text x="100" y="134" text-anchor="middle" font-family="Cinzel Decorative,Georgia,serif" font-size="38" font-weight="700" fill="url(#cg)">6</text>
+  <path d="M8 214Q100 246 192 214L184 238Q100 268 16 238Z" fill="#6b1020" stroke="url(#cg)" stroke-width="3"/>
+  <text x="100" y="243" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-size="13" font-weight="700" fill="#f7ecd2" letter-spacing="1.5">DON BOSCO · ESSEN</text>
+</svg>`;
 function renderHome(){
   if (isTeacher()) return renderTeacher();
   app.innerHTML = `<div class="screen center">
-    <div class="hero">🏰</div>
+    ${CREST_SVG}
     <h1>Das große Zauberquiz</h1>
+    <div class="orn">✦ ⚡ ✦</div>
     <div class="sub">Klasse 6 · Don Bosco Gymnasium Essen · mit Frau Albrecht</div>
     <div class="homebtns" style="margin-top:20px">
       <button class="btn purple" onclick="askCode()">📱 Mitspielen<small>als Schüler/in mit dem Spiel-Code</small></button>
@@ -498,8 +617,9 @@ function renderTeacher(){
   if (!isTeacher()) return renderLogin();
   const saved = loadHostState(), n = CATS.reduce((s,c) => s + QSTORE[c.id].filter(validQ).length, 0);
   app.innerHTML = `<div class="screen center">
-    <div class="hero">🧙‍♀️</div>
+    <div style="width:150px">${HAT_SVG}</div>
     <h1>Lehrerzimmer</h1>
+    <div class="orn">✦ ⚡ ✦</div>
     <div class="sub">${n} Fragen im Fragenpool · pro Spiel werden ${SETUP.total} zufällig gezogen</div>
     <div class="homebtns" style="margin-top:20px">
       <button class="btn" onclick="renderSetup()">🎮 Neues Spiel<small>auf dem Smartboard starten</small></button>
@@ -527,7 +647,7 @@ function askCode(){
    LEHRKRAFT / SMARTBOARD
    ===================================================================== */
 let H = null;           // Host-Zustand
-let SETUP = Object.assign({cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 5, random: true},
+let SETUP = Object.assign({cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 5, random: true, teamMode: 'hat'},
   JSON.parse(localStorage.getItem('quizArena.setup') || 'null') || {});
 
 function renderSetup(){
@@ -548,6 +668,7 @@ function renderSetup(){
       <label>Fragen pro Spiel (gesamt)<select id="total">${[10,15,20,25,30].map(n=>`<option value="${n}" ${n==SETUP.total?'selected':''}>${n} Fragen</option>`).join('')}</select></label>
       <label>Zeit pro Frage<select id="time">${[10,15,20,30,45,60].map(n=>`<option value="${n}" ${n==SETUP.time?'selected':''}>${n} Sekunden</option>`).join('')}</select></label>
       <label>Max. Personen pro Gruppe<select id="maxPer">${[3,4,5,6,7,8].map(n=>`<option ${n==SETUP.maxPer?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>Gruppen bilden<select id="teamMode"><option value="hat" ${SETUP.teamMode==='hat'?'selected':''}>🎩 Der Sprechende Hut mischt (fair &amp; zufällig)</option><option value="choose" ${SETUP.teamMode!=='hat'?'selected':''}>Kinder wählen selbst</option></select></label>
       <label>Auswahl<select id="random"><option value="1" ${SETUP.random?'selected':''}>zufällig aus dem Pool ziehen</option><option value="0" ${!SETUP.random?'selected':''}>der Reihe nach wie im Editor</option></select></label>
     </div>
     <div class="row"><span class="sub" style="font-style:normal">Die Fragen werden gleichmäßig auf die gewählten Kategorien verteilt – jedes Spiel ist anders.</span><span class="grow"></span>
@@ -556,7 +677,7 @@ function renderSetup(){
 }
 function readSetup(){
   if (!$('#total')) return;
-  SETUP.total = +$('#total').value; SETUP.time = +$('#time').value; SETUP.maxPer = +$('#maxPer').value; SETUP.random = $('#random').value==='1';
+  SETUP.total = +$('#total').value; SETUP.time = +$('#time').value; SETUP.maxPer = +$('#maxPer').value; SETUP.random = $('#random').value==='1'; SETUP.teamMode = $('#teamMode').value;
   localStorage.setItem('quizArena.setup', JSON.stringify(SETUP));
 }
 function toggleCat(id){
@@ -650,8 +771,11 @@ function setNet(){
   const el = $('#net'); if (!el || !H) return;
   el.textContent = H.online ? '🟢 Spiel ist offen' : '🟠 Verbinde mit dem Internet …';
 }
-const teamCounts = () => { const c = TEAMS.map(()=>0); Object.values(H.players).forEach(p => c[p.team]++); return c; };
-const helloMsg = () => ({t:'hello', teams: teamCounts(), max: H.settings.maxPer, phase: H.phase});
+const teamCounts = () => { const c = TEAMS.map(()=>0); Object.values(H.players).forEach(p => { if (p.team != null) c[p.team]++; }); return c; };
+const hatMode = () => H.settings.teamMode === 'hat';
+const helloMsg = () => ({t:'hello', teams: teamCounts(), max: H.settings.maxPer, phase: H.phase, mode: hatMode() ? 'hat' : 'choose'});
+// kleinste Gruppe (bei Gleichstand zufällig) – für Nachzügler, die nach dem Hut kommen
+function smallestTeam(){ const c = teamCounts(), m = Math.min(...c); return shuffle(c.map((n,i) => n === m ? i : -1).filter(i => i >= 0))[0]; }
 function cleanName(n){
   n = String(n || '').replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
   return (n.length >= 2 && n.length <= 14) ? n : '';
@@ -662,12 +786,17 @@ function onHostData(conn, d){
     const cid = String(d.cid || '').slice(0, 64); if (!cid) return;
     let p = H.players[cid];
     if (!p){
-      const name = cleanName(d.name), team = +d.team;
+      const name = cleanName(d.name); let team = +d.team;
       if (!name) return conn.send({t:'reject', reason:'Bitte gib einen Spitznamen mit 2–14 Zeichen ein.'});
-      if (!(team >= 0 && team < TEAMS.length)) return conn.send({t:'reject', reason:'Bitte wähle eine Gruppe.'});
       if (Object.values(H.players).some(x => x.name.toLowerCase() === name.toLowerCase()))
         return conn.send({t:'reject', reason:'Diesen Namen gibt es schon – nimm bitte einen anderen.'});
-      if (teamCounts()[team] >= H.settings.maxPer) return conn.send({t:'reject', reason:'Diese Gruppe ist schon voll.', teams: teamCounts()});
+      if (hatMode()){
+        // Der Hut verteilt: vor der Zeremonie noch ohne Gruppe, danach gleich in die kleinste Gruppe
+        team = (H.sorted || H.phase !== 'lobby') ? smallestTeam() : null;
+      } else {
+        if (!(team >= 0 && team < TEAMS.length)) return conn.send({t:'reject', reason:'Bitte wähle eine Gruppe.'});
+        if (teamCounts()[team] >= H.settings.maxPer) return conn.send({t:'reject', reason:'Diese Gruppe ist schon voll.', teams: teamCounts()});
+      }
       p = H.players[cid] = {cid, name, team, score:0, streak:0, correct:0, last:null};
       sound('join');
     }
@@ -706,7 +835,8 @@ function stateFor(p){
   const {r, arr} = playerRanks(), tr = teamRanking(), q = H.questions[H.qi];
   const myTeam = tr.find(t => t.id === p.team) || {};
   const s = {t:'state', phase:H.phase, name:p.name, team:p.team, score:p.score, rank:r[p.cid], players:arr.length,
-    teamRank: myTeam.rank, teamCount: tr.length, teamAvg: myTeam.avg, qi:H.qi, total:H.questions.length, correct:p.correct};
+    teamRank: myTeam.rank, teamCount: tr.length, teamAvg: myTeam.avg, qi:H.qi, total:H.questions.length, correct:p.correct,
+    hat: hatMode(), sorting: !!H.sorting};
   if (q && ['intro','question','reveal'].includes(H.phase)) s.cat = q.cat;
   if (q && (H.phase === 'question' || H.phase === 'reveal')){ s.q = q.q; s.a = q.a; }
   if (H.phase === 'question'){
@@ -725,7 +855,7 @@ function refreshLive(){
   if (!H) return;
   if (H.phase === 'lobby'){
     const el = $('#teams'); if (el) el.innerHTML = lobbyTeams();
-    const b = $('#primary'); if (b) b.disabled = !Object.keys(H.players).length;
+    const b = $('#lbtns'); if (b) b.innerHTML = lobbyButtons();
     const c = $('#pcount'); if (c) c.textContent = Object.keys(H.players).length;
     for (const conn of H.pending) if (conn.open) try{ conn.send(helloMsg()); }catch(e){}
   }
@@ -793,12 +923,82 @@ function render(){
   if (H.phase !== 'lobby') addCorner();
 }
 function joinUrl(){ return location.origin + location.pathname + '?join=' + H.code; }
+const pchip = p => `<div class="pchip ${p.connected?'':'off'}" title="Antippen zum Entfernen" onclick="kick('${p.cid}')">${esc(p.name)}</div>`;
 function lobbyTeams(){
+  const ps = Object.values(H.players);
+  if (hatMode() && !H.sorted){
+    return `<div class="team" style="--c:#4c1d95;grid-column:1/-1"><div class="th"><span>🎩 Warten auf den Sprechenden Hut …</span><span>${ps.length}</span></div>
+      <div class="tb" style="flex-direction:row;flex-wrap:wrap">${ps.map(pchip).join('') || '<span class="muted">Noch niemand da. Scannt den QR-Code und tragt euren Namen ein!</span>'}</div></div>`;
+  }
   return TEAMS.map((t,id) => {
     const ms = Object.values(H.players).filter(p => p.team === id);
-    return `<div class="team" style="--c:${t.color}"><div class="th"><span>${t.emoji} ${t.name}</span><span>${ms.length}/${H.settings.maxPer}</span></div>
-      <div class="tb">${ms.map(p => `<div class="pchip ${p.connected?'':'off'}" title="Antippen zum Entfernen" onclick="kick('${p.cid}')">${esc(p.name)}</div>`).join('') || '<span class="muted">noch niemand …</span>'}</div></div>`;
+    return `<div class="team" style="--c:${t.color}"><div class="th"><span>${t.emoji} ${t.name}</span><span>${hatMode() ? ms.length : ms.length + '/' + H.settings.maxPer}</span></div>
+      <div class="tb">${ms.map(pchip).join('') || '<span class="muted">noch niemand …</span>'}</div></div>`;
   }).join('');
+}
+function lobbyButtons(){
+  const n = Object.keys(H.players).length;
+  if (H.sorting) return `<button class="btn big" disabled>🎩 Der Hut überlegt …</button>`;
+  if (hatMode() && !H.sorted) return `<button id="primary" class="btn big purple" onclick="sortingHat()" ${n ? '' : 'disabled'}>🎩 Sprechender Hut: Teams verteilen</button>`;
+  return `${hatMode() ? `<button class="btn purple" onclick="sortingHat()">🔀 Nochmal mischen</button>` : ''}
+    <button id="primary" class="btn big" onclick="goNext()" ${n ? '' : 'disabled'}>Quiz starten 🚀</button>`;
+}
+
+/* ---------- Der Sprechende Hut ----------
+   Mischt alle Namen und verteilt sie reihum auf die 6 Räume → Gruppen unterscheiden sich
+   höchstens um 1 Person, und wer zusammen sitzt, entscheidet der Zufall. */
+const HAT_SVG = `<svg class="hatsvg" viewBox="0 0 200 190" aria-label="Sprechender Hut">
+  <path d="M42 158 L72 92 Q58 70 70 48 Q86 24 104 14 Q112 10 110 22 Q104 40 118 60 L150 158 Z" fill="#7a5230" stroke="#3e2a14" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M70 48 Q92 58 116 54" fill="none" stroke="#3e2a14" stroke-width="3"/>
+  <path d="M88 30 l10 6 M120 120 l12 -4 M60 130 l10 4" stroke="#5c3b1c" stroke-width="3"/>
+  <path class="brow" d="M74 96 q12 -10 24 0 M106 94 q12 -10 24 0" fill="none" stroke="#3e2a14" stroke-width="5" stroke-linecap="round"/>
+  <path class="mouth" d="M82 126 q22 16 44 0" fill="#2a1a0b" stroke="#3e2a14" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="96" cy="160" rx="86" ry="18" fill="#6b4626" stroke="#3e2a14" stroke-width="4"/>
+</svg>`;
+const HAT_SAYS = ['Hmm … schwierig. Sehr schwierig …', 'Ich sehe viel Mut …', 'Oh, ein kluger Kopf!', 'Interessant … sehr interessant …',
+  'Ich weiß genau, wohin du gehörst …', 'Viel Fantasie, das gefällt mir …', 'Ein treues Herz …', 'Lass mich überlegen …'];
+function sortingHat(){
+  const ps = shuffle(Object.values(H.players));
+  if (!ps.length) return;
+  const rooms = shuffle(TEAMS.map((_,i) => i));            // zufällige Startreihenfolge der Räume
+  const plan = ps.map((p,i) => [p, rooms[i % rooms.length]]);
+  ps.forEach(p => p.team = null);
+  H.sorting = true; H.sorted = false; H.hatFast = false;
+  refreshLive(); broadcast();
+  const ov = document.createElement('div'); ov.id = 'hatov';
+  ov.innerHTML = `<div id="hathat">${HAT_SVG}</div><div class="hname" id="hname"></div><div class="hsay" id="hsay"></div>
+    <div id="hroom" class="hroom" style="visibility:hidden">&nbsp;</div><div class="hprog" id="hprog"></div>
+    <button class="btn ghost" onclick="H.hatFast=true">⏩ Schneller</button>`;
+  document.body.appendChild(ov);
+  let i = 0;
+  const step = () => {
+    if (!H || !H.sorting) return;
+    if (i >= plan.length) return finishHat();
+    const [p, room] = plan[i++];
+    $('#hname').textContent = p.name;
+    $('#hsay').textContent = HAT_SAYS[Math.floor(Math.random() * HAT_SAYS.length)];
+    $('#hprog').textContent = `${i} von ${plan.length}`;
+    const hr = $('#hroom'); hr.style.visibility = 'hidden';
+    $('#hathat').classList.add('talk'); tone(220, .3, 'sawtooth', .04);
+    H.hatTimer = setTimeout(() => {
+      if (!H || !H.sorting) return;
+      if (H.players[p.cid]) p.team = room;                   // evtl. zwischendurch entfernt
+      const t = TEAMS[room];
+      hr.style.setProperty('--c', t.color); hr.textContent = `${t.emoji} ${t.name.toUpperCase()}!`;
+      hr.style.visibility = 'visible'; hr.style.animation = 'none'; void hr.offsetWidth; hr.style.animation = '';
+      $('#hathat').classList.remove('talk'); sound('join');
+      sendState(p.cid); refreshLive();
+      H.hatTimer = setTimeout(step, H.hatFast ? 350 : 1400);
+    }, H.hatFast ? 250 : 1500);
+  };
+  step();
+}
+function finishHat(){
+  // wer während der Zeremonie dazukam, kommt in die kleinste Gruppe
+  Object.values(H.players).forEach(p => { if (p.team == null) p.team = smallestTeam(); });
+  H.sorting = false; H.sorted = true;
+  const ov = $('#hatov'); if (ov) ov.remove();
+  saveHost(); refreshLive(); broadcast(); sound('reveal'); confetti(120);
 }
 function renderLobby(){
   const isFile = location.protocol === 'file:';
@@ -813,7 +1013,7 @@ function renderLobby(){
         <div id="qr"></div>
         <b>oder Code eingeben:</b><div class="code">${H.code}</div>
         <div class="url">${esc(joinUrl())}</div>
-        <b style="font-size:1.1rem">2. Spitzname + Gruppe wählen</b>
+        <b style="font-size:1.1rem">${hatMode() ? '2. Spitzname eintragen – der Hut verteilt die Teams 🎩' : '2. Spitzname + Gruppe wählen'}</b>
         <div class="muted">Kein Account, keine E-Mail nötig 🔒</div>
       </div>
       <div>
@@ -822,7 +1022,7 @@ function renderLobby(){
       </div>
     </div>
     <div class="row"><span class="answered">👥 <span id="pcount">${Object.keys(H.players).length}</span> dabei · ${H.questions.length} Fragen</span><span class="grow"></span>
-      <button id="primary" class="btn big" onclick="goNext()" ${Object.keys(H.players).length?'':'disabled'}>Quiz starten 🚀</button></div>
+      <span class="row" id="lbtns">${lobbyButtons()}</span></div>
   </div>`;
   try{ new QRCode($('#qr'), {text: joinUrl(), width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M}); }
   catch(e){ $('#qr').textContent = 'QR-Code konnte nicht erzeugt werden.'; }
@@ -1079,6 +1279,7 @@ function sData(d){
     // bei gleicher Frage nicht neu zeichnen, wenn sich nichts Wichtiges geändert hat
     if (prev && prev.phase === d.phase && d.phase === 'question' && prev.qi === d.qi && prev.answered === d.answered) return;
     sRender('state');
+    if (d.phase === 'lobby' && d.team != null && (!prev || prev.team !== d.team) && d.hat){ confetti(90); sound('reveal'); }
     if (d.phase === 'end' || (d.phase === 'reveal' && d.last && d.last.correct)) confetti(d.phase === 'end' ? 200 : 60);
   }
   else if (d.t === 'kicked'){
@@ -1090,9 +1291,9 @@ function sData(d){
   }
 }
 function sHead(){
-  const d = S.state, t = TEAMS[d.team];
+  const d = S.state, t = d.team != null ? TEAMS[d.team] : {emoji:'🎩', name:'noch offen', color:'#a87b1e'};
   return `<div class="s-head" style="border:4px solid ${t.color}"><span style="font-size:1.8rem">${t.emoji}</span><span>${esc(d.name)}</span>
-    <span class="muted" style="font-weight:700">Team ${t.name}</span><span class="pts">⭐ ${d.score}</span></div>`;
+    <span class="muted" style="font-weight:700">${d.team != null ? t.name : 'Raum noch offen'}</span><span class="pts">⭐ ${d.score}</span></div>`;
 }
 function sStats(){
   const d = S.state;
@@ -1122,7 +1323,10 @@ function sRender(mode){
         <input id="sname" maxlength="14" autocomplete="off" placeholder="z. B. Lena oder Blitz123" value="${esc(S.name)}" style="width:100%;font-size:1.5rem">
         <p class="muted" style="margin:.5em 0 0">Bitte nur Vorname oder Fantasiename – keine E-Mail, kein Nachname. 🔒</p>
       </div>
-      <div class="card"><h2>2. Deine Gruppe</h2><div class="s-teams" id="steams">${sTeamButtons()}</div></div>
+      ${S.hello && S.hello.mode === 'hat'
+        ? `<div class="card" style="text-align:center"><div style="width:140px;margin:0 auto">${HAT_SVG}</div>
+           <h2>Der Sprechende Hut teilt dich gleich einem Raum zu!</h2><p>Trag nur deinen Namen ein – die Teams werden fair gemischt.</p></div>`
+        : `<div class="card"><h2>2. Deine Gruppe</h2><div class="s-teams" id="steams">${sTeamButtons()}</div></div>`}
       ${S.error ? `<div class="warn">⚠️ ${esc(S.error)}</div>` : ''}
       <button class="btn big" onclick="sSubmit()">Mitspielen! 🚀</button>
     </div>`; return;
@@ -1130,7 +1334,17 @@ function sRender(mode){
   // mode === 'state'
   const d = S.state; if (!d) return;
   const cat = d.cat ? catById(d.cat) : null;
-  if (d.phase === 'lobby' || d.phase === 'board'){
+  if (d.phase === 'lobby' && d.hat){
+    const t = d.team != null ? TEAMS[d.team] : null;
+    app.innerHTML = `<div class="screen">${sHead()}<div class="card" style="text-align:center">
+      <div class="${t ? '' : 'talk'}" style="width:170px;margin:0 auto">${HAT_SVG}</div>
+      ${t ? `<h2>Der Sprechende Hut hat entschieden:</h2>
+             <div class="hroom" style="--c:${t.color};display:inline-block;margin:10px 0">${t.emoji} ${t.name.toUpperCase()}!</div>
+             <p style="font-size:1.2rem">Willkommen in deinem Raum! Schau auf das Smartboard 👀</p>`
+          : `<h2>${d.sorting ? 'Der Hut überlegt …' : 'Du bist dabei!'}</h2>
+             <p style="font-size:1.2rem">${d.sorting ? 'Gleich bist du dran – schau aufs Smartboard!' : 'Sobald alle da sind, verteilt der Sprechende Hut die Teams.'}</p>`}
+    </div></div>`;
+  } else if (d.phase === 'lobby' || d.phase === 'board'){
     app.innerHTML = `<div class="screen">${sHead()}<div class="card" style="text-align:center"><div class="s-big">${d.phase === 'lobby' ? '✅' : '📊'}</div>
       <h2>${d.phase === 'lobby' ? 'Du bist dabei!' : 'Zwischenstand'}</h2><p style="font-size:1.2rem">Schau auf das Smartboard 👀</p></div>${d.phase === 'board' ? sStats() : ''}</div>`;
   } else if (d.phase === 'intro'){
@@ -1168,7 +1382,8 @@ function sRender(mode){
 function sSubmit(){
   S.name = ($('#sname').value || '').trim(); S.error = '';
   if (S.name.length < 2){ S.error = 'Bitte gib einen Spitznamen mit mindestens 2 Zeichen ein.'; return sRender('form'); }
-  if (S.team === null){ S.error = 'Bitte tippe auf deine Gruppe.'; return sRender('form'); }
+  if (S.hello && S.hello.mode === 'hat') S.team = -1;
+  else if (S.team === null || S.team < 0){ S.error = 'Bitte tippe auf deine Gruppe.'; return sRender('form'); }
   if (!S.conn || !S.conn.open){ toast('Noch keine Verbindung – kurz warten …'); return; }
   sJoin();
 }

@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Das große Zauberquiz · Klasse 6 · Don Bosco Gymnasium Essen</title>
+<!-- PeerJS: direkte Verbindung Smartboard <-> iPads (WebRTC), kein eigener Server, keine Accounts -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<!-- QR-Code-Erzeugung im Browser -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* Zauberschul-Look: Nachthimmel, Kerzen, Pergament, Gold */
+:root{
+  --ink:#2b1d0e; --gold:#e2b84a; --gold2:#a87b1e; --parch:#f7ecd2; --night:#0b1026;
+  --card:linear-gradient(160deg,#fbf3df,#efdcb0); --shadow:0 12px 34px rgba(0,0,0,.45);
+  --font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--ink);overflow-x:hidden;min-height:100vh;
+  background:radial-gradient(ellipse at 50% -10%,#3b2a7a 0%,#1a1442 40%,#0b1026 70%,#05070f 100%) fixed}
+#deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#deco .st{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
+#deco .fl{position:absolute;font-size:2.6rem;opacity:.55;filter:drop-shadow(0 0 10px rgba(255,200,90,.6));animation:float 9s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-26px) rotate(4deg)}}
+#app{position:relative;z-index:1;min-height:100vh}
+.screen{min-height:100vh;padding:24px;display:flex;flex-direction:column;gap:18px}
+.center{align-items:center;justify-content:center;text-align:center}
+.card{background:var(--card);border:3px solid var(--gold2);border-radius:24px;box-shadow:var(--shadow);padding:24px}
+h1{font-size:clamp(2rem,5vw,4rem);margin:.2em 0;color:var(--gold);letter-spacing:.02em;
+  text-shadow:0 0 18px rgba(226,184,74,.55),0 3px 0 #5a3b07}
+h2{margin:.2em 0}
+.sub{color:var(--parch);font-size:1.3rem;opacity:.95;font-style:italic}
+.btn{font-family:inherit;font-weight:800;font-size:1.25rem;border:2px solid var(--gold);border-radius:16px;padding:16px 28px;cursor:pointer;
+  background:#1f6f46;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.45),0 0 14px rgba(226,184,74,.25);transition:transform .08s;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{font-size:1.6rem;padding:22px 40px}
+.btn.blue{background:#1e3a8a}.btn.purple{background:#4c1d95}.btn.pink{background:#8b1a2b}.btn.orange{background:#9a6412}
+.btn.ghost{background:var(--parch);color:var(--ink);text-shadow:none}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.homebtns{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));width:min(900px,100%)}
+.homebtns .btn{padding:30px;font-size:1.5rem}
+.homebtns small{display:block;font-weight:600;font-size:1rem;opacity:.9;margin-top:6px}
+.hero{font-size:5rem;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar h2{color:#fff;flex:1;text-shadow:0 3px 0 rgba(0,0,0,.2);font-size:2rem}
+/* Setup */
+.catgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.catcard{border-radius:22px;padding:18px;color:#fff;background:var(--c);cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.2);user-select:none;position:relative}
+.catcard .em{font-size:3rem}
+.catcard b{display:block;font-size:1.3rem}
+.catcard.off{filter:grayscale(1);opacity:.45}
+.catcard .tick{position:absolute;top:12px;right:14px;font-size:1.6rem}
+.settings{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.settings label{font-weight:700;display:flex;flex-direction:column;gap:6px}
+select,input,textarea{font-family:inherit;font-size:1.1rem;padding:10px 12px;border-radius:12px;border:2px solid #c7d2fe;background:#fff;color:var(--ink)}
+.warn{background:#fef3c7;border:3px solid #f59e0b;border-radius:18px;padding:14px 18px;font-weight:700}
+/* Lobby */
+.lobby{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;flex:1}
+@media(max-width:900px){.lobby{grid-template-columns:1fr}}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#qr{background:#fff;padding:14px;border-radius:18px}
+#qr img,#qr canvas{display:block}
+.code{font-size:3rem;font-weight:900;letter-spacing:.2em;color:#7c3aed}
+.url{font-size:.85rem;word-break:break-all;opacity:.7}
+.teams{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+@media(max-width:700px){.teams{grid-template-columns:repeat(2,1fr)}}
+.team{border-radius:22px;background:#fff;box-shadow:var(--shadow);overflow:hidden;min-height:180px}
+.team .th{background:var(--c);color:#fff;padding:10px 14px;font-weight:900;font-size:1.3rem;display:flex;justify-content:space-between}
+.team .tb{padding:10px;display:flex;flex-direction:column;gap:6px}
+.pchip{background:#f1f5f9;border-radius:12px;padding:6px 10px;font-weight:700;cursor:pointer;animation:pop .35s}
+.pchip.off{opacity:.4}
+.pchip:hover{background:#fee2e2}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+.net{font-weight:800;background:#fff;border-radius:99px;padding:6px 14px}
+/* Fragen */
+.qtop{display:flex;align-items:center;gap:14px}
+.chip{color:#fff;font-weight:900;border-radius:99px;padding:10px 20px;font-size:1.3rem;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.qnum{color:#fff;font-weight:900;font-size:1.4rem;flex:1;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.timer{--p:100%;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(#fff var(--p),rgba(255,255,255,.25) 0);box-shadow:var(--shadow)}
+.timer span{width:76px;height:76px;border-radius:50%;background:#7c3aed;color:#fff;display:grid;place-items:center;font-size:2.2rem;font-weight:900}
+.timer.hurry span{background:#ef4444;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+.qbox{background:#fff;border-radius:30px;box-shadow:var(--shadow);padding:28px;text-align:center;display:flex;align-items:center;justify-content:center;gap:24px;min-height:22vh}
+.qemoji{font-size:clamp(3rem,8vw,6rem);animation:bounce 2.4s infinite}
+.qtext{font-size:clamp(1.6rem,3.6vw,3rem);font-weight:900;line-height:1.2}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1}
+.opt{background:var(--c);color:#fff;border-radius:24px;display:flex;align-items:center;gap:18px;padding:18px 24px;
+  font-size:clamp(1.3rem,2.8vw,2.3rem);font-weight:900;box-shadow:0 7px 0 rgba(0,0,0,.25);position:relative;min-height:90px;transition:opacity .3s,transform .3s}
+.opt .sh{font-size:1.4em;opacity:.9}
+.opt.wrong{opacity:.28;transform:scale(.97)}
+.opt.right{outline:8px solid #fff;transform:scale(1.03)}
+.opt .cnt{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:#fff;color:var(--ink);border-radius:99px;padding:4px 14px;font-size:1.3rem}
+.qbottom{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.answered{background:#fff;border-radius:99px;padding:10px 20px;font-weight:900;font-size:1.3rem}
+.tdots{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+.tdot{background:#ffffffdd;border-radius:99px;padding:6px 12px;font-weight:800;border:3px solid var(--c)}
+.tdot.done{background:var(--c);color:#fff}
+.revealbar{background:#fff;border-radius:22px;padding:14px 20px;font-size:1.3rem;font-weight:800;box-shadow:var(--shadow)}
+.info{background:#ecfeff;border-left:8px solid #06b6d4;border-radius:14px;padding:12px 16px;margin-top:8px;font-size:1.15rem;font-weight:600}
+/* Intro */
+.intro{font-size:clamp(5rem,15vw,10rem);animation:spin 1s ease-out}
+@keyframes spin{from{transform:scale(0) rotate(-180deg)}to{transform:scale(1) rotate(0)}}
+.introcard{background:var(--c);color:#fff;border-radius:40px;padding:40px 60px;box-shadow:var(--shadow);animation:pop .6s}
+.introcard h1{font-size:clamp(2.5rem,7vw,5.5rem)}
+/* Rangliste */
+.board{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;flex:1}
+@media(max-width:900px){.board{grid-template-columns:1fr}}
+.tbar{display:flex;align-items:center;gap:12px;margin:10px 0;font-weight:900;font-size:1.3rem}
+.tbar .em{font-size:2.2rem;width:50px;text-align:center}
+.tbar .bar{height:44px;border-radius:14px;background:var(--c);min-width:8px;transition:width 1.2s cubic-bezier(.2,.9,.3,1.2);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;color:#fff}
+.tbar .rk{width:36px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;font-weight:800;font-size:1.2rem;animation:pop .4s backwards}
+.plist li:nth-child(odd){background:#f5f3ff}
+.plist .pts{margin-left:auto}
+.medal{font-size:1.5rem;width:36px;text-align:center}
+/* Siegerehrung */
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:20px}
+.pod{width:min(26vw,240px);text-align:center;color:#fff;font-weight:900}
+.pod .blk{background:var(--c);border-radius:22px 22px 0 0;display:flex;flex-direction:column;justify-content:flex-start;padding-top:14px;font-size:3rem;box-shadow:var(--shadow);animation:grow 1s ease-out backwards}
+.pod .nm{font-size:1.4rem;margin-bottom:8px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pod .em{font-size:4rem;animation:bounce 1.6s infinite}
+@keyframes grow{from{transform:scaleY(0);transform-origin:bottom}}
+/* Corner */
+.screen:has(.corner){padding-bottom:76px}
+.corner{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;z-index:5}
+.corner button,.corner .cc{border:0;background:#ffffffdd;border-radius:99px;padding:8px 14px;font-size:1.1rem;font-weight:800;font-family:inherit;cursor:pointer;color:var(--ink)}
+/* Editor */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:0;font-family:inherit;font-weight:800;font-size:1.05rem;padding:10px 16px;border-radius:14px;background:#ffffffaa;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--c);color:#fff}
+.qcard{background:#fff;border-radius:20px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.qhead{display:flex;gap:10px;align-items:center}
+.qhead .x{margin-left:auto;border:0;background:#fee2e2;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:1.1rem}
+.badge{background:#fde68a;border-radius:99px;padding:3px 10px;font-size:.85rem;font-weight:800}
+.eans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:700px){.eans{grid-template-columns:1fr}}
+.ea{display:flex;align-items:center;gap:8px;border-left:8px solid var(--c);background:#f8fafc;border-radius:12px;padding:6px 8px}
+.ea .et{flex:1;min-width:0}
+.ea input[type=radio]{width:22px;height:22px;accent-color:#22c55e}
+.erow{display:grid;grid-template-columns:200px 1fr;gap:8px}
+.edbar{position:sticky;bottom:10px;padding:12px;display:flex;gap:10px;flex-wrap:wrap;background:rgba(30,27,75,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:22px}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#1e1b4b;color:#fff;font-weight:800;padding:12px 22px;border-radius:99px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+/* Schüler-iPad */
+.s-head{display:flex;align-items:center;gap:10px;background:#ffffffdd;border-radius:20px;padding:10px 16px;font-weight:900;font-size:1.2rem}
+.s-head .pts{margin-left:auto;background:#7c3aed;color:#fff;border-radius:99px;padding:4px 14px}
+.s-teams{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:600px){.s-teams{grid-template-columns:repeat(2,1fr)}}
+.s-team{border:0;font-family:inherit;border-radius:20px;padding:14px 6px;background:var(--c);color:#fff;font-weight:900;font-size:1.15rem;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.s-team .em{font-size:2.6rem;display:block}
+.s-team.sel{outline:6px solid #1e1b4b;transform:scale(1.04)}
+.s-team:disabled{opacity:.35}
+.s-opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}
+.s-opt{border:0;font-family:inherit;background:var(--c);color:#fff;border-radius:24px;font-size:1.4rem;font-weight:900;padding:14px;cursor:pointer;
+  box-shadow:0 8px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px}
+.s-opt .sh{font-size:2.6rem}
+.s-opt:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.s-big{font-size:5rem}
+.s-res{border-radius:30px;padding:30px;color:#fff;text-align:center;box-shadow:var(--shadow);animation:pop .5s}
+.s-res.ok{background:#16a34a}.s-res.no{background:#dc2626}.s-res.none{background:#64748b}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat div{background:#fff;border-radius:18px;padding:12px;text-align:center;font-weight:700}
+.stat b{display:block;font-size:1.8rem;color:#7c3aed}
+.banner{position:fixed;top:0;left:0;right:0;background:#ef4444;color:#fff;text-align:center;font-weight:800;padding:8px;z-index:20}
+.conf{position:fixed;top:-20px;width:12px;height:18px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(800deg)}}
+.muted{opacity:.7}
+/* ---- Zauberschul-Feinschliff (überschreibt die Grundfarben oben) ---- */
+.topbar h2,.qnum{color:var(--gold);text-shadow:0 0 12px rgba(226,184,74,.45),0 2px 0 #000}
+.qbox,.team,.qcard,.revealbar,.stat div,.answered,.net,.s-head,.pchip,.tdot{background:var(--parch);color:var(--ink)}
+.qbox{background:var(--card);border:4px solid var(--gold2);box-shadow:var(--shadow),inset 0 0 40px rgba(168,123,30,.25)}
+.team,.qcard,.stat div,.revealbar,.s-head{border:2px solid var(--gold2)}
+.pchip{background:#fff8e6;border:1px solid #e6cf97}
+.code{color:#5a1a8a;font-family:Georgia,serif}
+.chip{border:2px solid var(--gold)}
+.timer{background:conic-gradient(var(--gold) var(--p),rgba(226,184,74,.18) 0)}
+.timer span{background:#2a1b5e;color:var(--gold)}
+.timer.hurry span{background:#8b1a2b;color:#fff}
+.opt,.s-opt{border:3px solid rgba(226,184,74,.8)}
+.opt.right{outline:8px solid var(--gold);box-shadow:0 0 40px rgba(226,184,74,.9)}
+.opt .cnt{background:var(--parch)}
+.info{background:#fff8e6;border-left-color:var(--gold2)}
+.introcard,.catcard,.s-team,.team .th{border:3px solid var(--gold)}
+.introcard{box-shadow:var(--shadow),0 0 60px rgba(226,184,74,.35)}
+.plist li:nth-child(odd){background:#f1e2bc}
+.s-head .pts,.stat b{background:none;color:#5a1a8a}
+.s-head .pts{background:#2a1b5e;color:var(--gold)}
+.s-team.sel{outline:6px solid var(--gold);box-shadow:0 0 24px rgba(226,184,74,.9)}
+.s-res{border:4px solid var(--gold)}
+.s-res.ok{background:#1f6f46}.s-res.no{background:#8b1a2b}.s-res.none{background:#475569}
+.corner button,.corner .cc{background:var(--parch);border:2px solid var(--gold2)}
+.tab{background:var(--parch)}
+.tab.on{border:2px solid var(--gold)}
+.pod .nm{color:var(--gold)}
+#toast{background:#2a1b5e;color:var(--gold);border:2px solid var(--gold)}
+select,input,textarea{border-color:#d9bf7f;background:#fffbf0}
+.warn{background:#fff3cd;border-color:var(--gold2);color:var(--ink)}
+.warn a{color:#5a1a8a}
+.pinbox input{font-size:2rem;text-align:center;letter-spacing:.4em;width:100%}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="deco"></div>
+<div id="app"></div>
+<div id="toast"></div>
+<noscript><div class="screen center"><h1>Bitte JavaScript aktivieren.</h1></div></noscript>
+
+<script>
+/* =========================================================================
+   QUIZ-ARENA · Klasse 6 · Don Bosco Gymnasium Essen
+   Eine Datei für Smartboard (Lehrkraft) UND iPads (Schüler/innen).
+   - Smartboard: index.html öffnen  -> "Neues Spiel"
+   - iPads: QR-Code scannen          -> index.html?join=CODE
+   Datenschutz: keine Accounts, keine E-Mail, nur ein selbst gewählter Spitzname.
+   Spielstände liegen nur im Browser des Smartboards (localStorage).
+   ========================================================================= */
+
+const PREFIX = 'dbg-quizarena6-';      // Präfix für die Raum-ID beim Vermittlungsserver
+// Die 6 Gruppen sind nach Räumen im Zauberschloss benannt
+const TEAMS = [
+  {name:'Große Halle',        emoji:'🕯️', color:'#9a6412'},
+  {name:'Raum der Wünsche',   emoji:'🚪', color:'#5b21b6'},
+  {name:'Bibliothek',         emoji:'📚', color:'#8b1a2b'},
+  {name:'Zaubertrank-Kerker', emoji:'🧪', color:'#1f6f46'},
+  {name:'Astronomieturm',     emoji:'🔭', color:'#1e3a8a'},
+  {name:'Eulerei',            emoji:'🦉', color:'#0f6b73'},
+];
+// Antwortfarben: Rubin, Saphir, Gold, Smaragd (+ Formen für farbenblinde Kinder)
+const OPT = [
+  {c:'#a3162e', s:'▲'}, {c:'#1d4ed8', s:'◆'}, {c:'#b7791f', s:'●'}, {c:'#15803d', s:'■'}
+];
+const CATS = [
+  {id:'en',  name:'Englisch',        emoji:'💂', color:'#1e3a8a'},
+  {id:'geo', name:'Erdkunde',        emoji:'🌍', color:'#1f6f46'},
+  {id:'hp',  name:'Harry Potter',    emoji:'⚡', color:'#5b21b6'},
+  {id:'aw',  name:'Allgemeinwissen', emoji:'🧠', color:'#9a6412'},
+  {id:'fa',  name:'Frau Albrecht',   emoji:'👩‍🏫', color:'#8b1a2b'},
+];
+const catById = id => CATS.find(c => c.id === id) || CATS[0];
+
+/* ---------------------------- Fragenkatalog ----------------------------
+   Q(Frage, RICHTIGE Antwort, falsch, falsch, falsch, Emoji, Info)
+   Die Reihenfolge der Antworten wird im Spiel automatisch gemischt.      */
+const Q = (q, r, w1, w2, w3, e = '', info = '') => ({q, a:[r, w1, w2, w3], c:0, e, info});
+
+const DEFAULTS = {
+  en: [
+    Q('What is the plural of "child"?', 'children', 'childs', 'childrens', 'childes', '👧', 'Some plurals are irregular: child → children, man → men, mouse → mice.'),
+    Q('She ___ to school every day.', 'goes', 'go', 'going', 'is go', '🏫', 'Simple present: he / she / it → -s or -es!'),
+    Q('Look! The children ___ football.', 'are playing', 'play', 'plays', 'is playing', '⚽', '"Look!" → present progressive: am / is / are + -ing.'),
+    Q('___ you like pizza?', 'Do', 'Does', 'Are', 'Is', '🍕'),
+    Q('What is the past form of "go"?', 'went', 'goed', 'gone', 'wented', '⏪', 'go – went – gone is an irregular verb.'),
+    Q('Which day comes after Wednesday?', 'Thursday', 'Tuesday', 'Friday', 'Monday', '📅'),
+    Q('This is my sister. ___ name is Emma.', 'Her', 'His', 'Its', 'Their', '👩'),
+    Q('It is 7:30. What time is it?', 'half past seven', 'half past six', 'half to seven', 'thirty to seven', '⏰', 'In English: half past seven = 7:30 (German: halb acht!).'),
+    Q('There ___ three apples on the table.', 'are', 'is', 'am', 'be', '🍎'),
+    Q('What is "Schreibtisch" in English?', 'desk', 'board', 'chair', 'shelf', '🪑'),
+    Q('Which word is a colour?', 'purple', 'pupil', 'puppy', 'pencil', '🎨'),
+    Q('My brother ___ (not) like spiders.', "doesn't", "don't", "isn't", "not", '🕷️', 'he / she / it → does not = doesn\'t.'),
+    Q('What is the opposite of "cheap"?', 'expensive', 'old', 'small', 'easy', '💰'),
+    Q('I ___ my homework yesterday.', 'did', 'do', 'does', 'doing', '📝', 'yesterday → simple past: do – did.'),
+    Q('What is "Lineal" in English?', 'ruler', 'rubber', 'scissors', 'glue', '📏'),
+    Q('How do you say „Ich bin elf Jahre alt“?', "I'm eleven years old.", 'I have eleven years.', "I'm eleven years.", 'I have eleven years old.', '🎂'),
+    Q('Which month comes after June?', 'July', 'May', 'August', 'January', '🗓️'),
+    Q('What is the plural of "mouse"?', 'mice', 'mouses', 'mousies', 'meese', '🐭'),
+    Q('We ___ in Essen.', 'live', 'lives', 'living', 'is living', '🏡'),
+    Q('Where ___ you from?', 'are', 'is', 'do', 'am', '🌐'),
+  ],
+  geo: [
+    Q('Wie viele Kontinente gibt es auf der Erde?', '7', '5', '6', '9', '🗺️', 'Afrika, Antarktika, Asien, Australien, Europa, Nordamerika, Südamerika.'),
+    Q('Welcher ist der größte Ozean der Erde?', 'Pazifischer Ozean', 'Atlantischer Ozean', 'Indischer Ozean', 'Nordpolarmeer', '🌊'),
+    Q('Wie heißt die Hauptstadt von Nordrhein-Westfalen?', 'Düsseldorf', 'Köln', 'Essen', 'Dortmund', '🏙️'),
+    Q('Welcher Fluss gab dem Ruhrgebiet seinen Namen?', 'die Ruhr', 'der Rhein', 'die Emscher', 'die Lippe', '🏞️'),
+    Q('In welcher Himmelsrichtung geht die Sonne auf?', 'Osten', 'Westen', 'Norden', 'Süden', '🌅'),
+    Q('Wie heißt die gedachte Linie, die die Erde in Nord- und Südhalbkugel teilt?', 'Äquator', 'Nullmeridian', 'Polarkreis', 'Datumsgrenze', '🌐'),
+    Q('Maßstab 1 : 100 000 – wie viel ist 1 cm auf der Karte in Wirklichkeit?', '1 km', '100 m', '10 km', '100 km', '📏', '100 000 cm = 1 000 m = 1 km.'),
+    Q('Wie heißt der höchste Berg Deutschlands?', 'Zugspitze', 'Brocken', 'Feldberg', 'Watzmann', '🏔️', 'Die Zugspitze ist 2 962 m hoch.'),
+    Q('Wie viele Bundesländer hat Deutschland?', '16', '12', '14', '18', '🇩🇪'),
+    Q('Welcher Rohstoff wurde im Ruhrgebiet früher vor allem abgebaut?', 'Steinkohle', 'Gold', 'Salz', 'Erdöl', '⛏️'),
+    Q('Welches UNESCO-Welterbe steht in Essen?', 'Zeche Zollverein', 'Kölner Dom', 'Aachener Dom', 'Schloss Neuschwanstein', '🏭', 'Die Zeche Zollverein ist seit 2001 Welterbe.'),
+    Q('Welcher ist der kleinste Kontinent?', 'Australien', 'Europa', 'Antarktika', 'Südamerika', '🦘'),
+    Q('Auf welchem Kontinent liegt Ägypten?', 'Afrika', 'Asien', 'Europa', 'Südamerika', '🐪'),
+    Q('Welcher Fluss fließt durch Köln und Düsseldorf?', 'der Rhein', 'die Ruhr', 'die Elbe', 'die Donau', '⛴️'),
+    Q('Wie heißt eine Karte, die mit Farben zeigt, wie hoch das Land ist?', 'physische Karte', 'thematische Karte', 'Stadtplan', 'Wetterkarte', '🗺️', 'Grün = tief, Gelb/Braun = hoch.'),
+    Q('Welches Bundesland ist das größte (Fläche)?', 'Bayern', 'Nordrhein-Westfalen', 'Niedersachsen', 'Hessen', '🏞️'),
+    Q('Welches Bundesland hat die meisten Einwohner?', 'Nordrhein-Westfalen', 'Bayern', 'Berlin', 'Hessen', '👨‍👩‍👧‍👦'),
+    Q('Viele Städte sind zusammengewachsen, wie im Ruhrgebiet. Wie nennt man so ein Gebiet?', 'Ballungsraum', 'Naturpark', 'Wüste', 'Insel', '🏘️'),
+    Q('Wie lange braucht die Erde, um sich einmal um sich selbst zu drehen?', 'etwa 24 Stunden', 'eine Woche', 'einen Monat', 'ein Jahr', '🌗', 'Dadurch entstehen Tag und Nacht.'),
+    Q('Welches Meer liegt im Norden Deutschlands, an der Grenze zu den Niederlanden?', 'die Nordsee', 'die Ostsee', 'das Mittelmeer', 'das Schwarze Meer', '🌊'),
+  ],
+  hp: [
+    Q('Bei welcher Familie wächst Harry auf?', 'bei den Dursleys', 'bei den Weasleys', 'bei den Malfoys', 'bei den Grangers', '🏠'),
+    Q('Von welchem Gleis fährt der Hogwarts-Express ab?', 'Gleis 9 ¾', 'Gleis 7 ½', 'Gleis 10', 'Gleis 3 ¼', '🚂'),
+    Q('In welches Haus kommt Harry?', 'Gryffindor', 'Slytherin', 'Hufflepuff', 'Ravenclaw', '🦁'),
+    Q('Wie heißt Harrys Eule?', 'Hedwig', 'Krätze', 'Errol', 'Fluffy', '🦉'),
+    Q('Wer erzählt Harry, dass er ein Zauberer ist?', 'Hagrid', 'Dumbledore', 'Onkel Vernon', 'Snape', '🧔'),
+    Q('Welche Position spielt Harry beim Quidditch?', 'Sucher', 'Hüter', 'Treiber', 'Jäger', '🧹'),
+    Q('Wie heißt Hagrids dreiköpfiger Hund?', 'Fluffy', 'Fang', 'Norbert', 'Seidenschnabel', '🐕'),
+    Q('Wer ist der Schulleiter von Hogwarts?', 'Albus Dumbledore', 'Severus Snape', 'Minerva McGonagall', 'Argus Filch', '🧙'),
+    Q('Welche Form hat Harrys Narbe?', 'ein Blitz', 'ein Stern', 'ein Kreuz', 'ein Mond', '⚡'),
+    Q('Wie heißt Hermine mit Nachnamen?', 'Granger', 'Weasley', 'Potter', 'Longbottom', '📚'),
+    Q('Was bekommt Harry zu Weihnachten anonym geschenkt?', 'einen Tarnumhang', 'einen Besen', 'einen Zauberstab', 'eine Eule', '🎁'),
+    Q('Wo spricht Harry zum ersten Mal mit einer Schlange?', 'im Zoo', 'in Hogwarts', 'im Zug', 'in der Winkelgasse', '🐍'),
+    Q('Wie heißt Harrys Cousin?', 'Dudley', 'Draco', 'Neville', 'Percy', '🍰'),
+    Q('Welches Haustier hat Ron?', 'eine Ratte', 'eine Katze', 'eine Kröte', 'eine Eule', '🐀', 'Rons Ratte heißt Krätze.'),
+    Q('Wie heißt die Bank der Zauberer?', 'Gringotts', 'Honigtopf', 'Tropfender Kessel', 'Ollivanders', '🏦'),
+    Q('Wo kauft Harry seinen Zauberstab?', 'bei Ollivander', 'bei Gringotts', 'im Tropfenden Kessel', 'bei Madam Malkin', '🪄'),
+    Q('Wie heißt Hagrids Drachenbaby?', 'Norbert', 'Fluffy', 'Fang', 'Hedwig', '🐉'),
+    Q('Was zeigt der Spiegel Nerhegeb?', 'den größten Wunsch', 'die Zukunft', 'die Vergangenheit', 'die Wahrheit', '🪞'),
+    Q('Welches Fach unterrichtet Professor Snape?', 'Zaubertränke', 'Verwandlung', 'Kräuterkunde', 'Zauberkunst', '🧪'),
+    Q('Wie heißt der Hausmeister von Hogwarts?', 'Argus Filch', 'Rubeus Hagrid', 'Peeves', 'Mr Ollivander', '🐈'),
+  ],
+  aw: [
+    Q('Wie viele Beine hat eine Spinne?', '8', '6', '10', '4', '🕷️'),
+    Q('Welches ist das größte Tier der Welt?', 'der Blauwal', 'der Elefant', 'die Giraffe', 'der Weiße Hai', '🐋'),
+    Q('Welcher Planet ist der Sonne am nächsten?', 'Merkur', 'Venus', 'Mars', 'Erde', '🪐'),
+    Q('Wie viele Tage hat ein Schaltjahr?', '366', '365', '364', '360', '📆'),
+    Q('Welches Gas brauchen wir Menschen zum Atmen?', 'Sauerstoff', 'Kohlendioxid', 'Helium', 'Stickstoff', '🫁'),
+    Q('Wie heißt die Hauptstadt von Frankreich?', 'Paris', 'Lyon', 'Marseille', 'Brüssel', '🗼'),
+    Q('Wer hat die „Mona Lisa“ gemalt?', 'Leonardo da Vinci', 'Pablo Picasso', 'Vincent van Gogh', 'Michelangelo', '🖼️'),
+    Q('Bei wie viel Grad Celsius gefriert Wasser?', '0 °C', '10 °C', '-10 °C', '100 °C', '🧊'),
+    Q('Wie viele Spieler einer Fußballmannschaft stehen gleichzeitig auf dem Feld?', '11', '10', '9', '12', '⚽'),
+    Q('Welches ist das schnellste Landtier?', 'der Gepard', 'der Löwe', 'das Pferd', 'der Strauß', '🐆'),
+    Q('Welche Farbe entsteht, wenn man Blau und Gelb mischt?', 'Grün', 'Orange', 'Lila', 'Braun', '🎨'),
+    Q('Welches Instrument hat (meistens) 88 Tasten?', 'das Klavier', 'die Gitarre', 'die Geige', 'die Trompete', '🎹'),
+    Q('Welches dieser Tiere ist ein Säugetier?', 'der Delfin', 'der Hai', 'die Forelle', 'das Krokodil', '🐬'),
+    Q('Wie viele Ecken hat ein Sechseck?', '6', '5', '7', '8', '⬡'),
+    Q('Welcher ist der größte Planet unseres Sonnensystems?', 'Jupiter', 'Saturn', 'Erde', 'Neptun', '🪐'),
+    Q('In welchem Land stehen die berühmten Pyramiden von Gizeh?', 'Ägypten', 'Mexiko', 'Griechenland', 'Indien', '🔺'),
+    Q('Was ist 7 × 8?', '56', '54', '48', '64', '✖️'),
+    Q('Welcher Vogel kann sogar rückwärts fliegen?', 'der Kolibri', 'der Adler', 'der Pinguin', 'der Spatz', '🐦'),
+    Q('Woraus ist die Mine eines Bleistifts?', 'aus Graphit', 'aus Blei', 'aus Kohle', 'aus Silber', '✏️', 'Trotz des Namens ist kein Blei drin!'),
+    Q('Welches Organ pumpt das Blut durch unseren Körper?', 'das Herz', 'die Lunge', 'die Leber', 'der Magen', '❤️'),
+  ],
+  // PLATZHALTER – bitte im Editor ("Fragen bearbeiten") anpassen!
+  fa: [
+    Q('Welches Fach unterrichtet Frau Albrecht?', 'Englisch', 'Mathe', 'Sport', 'Musik', '👩‍🏫'),
+    Q('Was ist Frau Albrechts Lieblingsfarbe?', 'Blau', 'Rot', 'Grün', 'Lila', '🎨'),
+    Q('Welches Haustier hat Frau Albrecht?', 'eine Katze', 'einen Hund', 'ein Pferd', 'gar keins', '🐾'),
+    Q('Wo hat Frau Albrecht ihren letzten Urlaub verbracht?', 'in Italien', 'in Spanien', 'an der Nordsee', 'in Schweden', '🏖️'),
+    Q('Was trinkt Frau Albrecht morgens am liebsten?', 'Kaffee', 'Tee', 'Kakao', 'Orangensaft', '☕'),
+    Q('Welches Buch mag Frau Albrecht am liebsten?', 'Harry Potter', 'Die drei ???', 'Gregs Tagebuch', 'Pippi Langstrumpf', '📖'),
+    Q('Wie lange ist Frau Albrecht schon Lehrerin?', '5 Jahre', '10 Jahre', '15 Jahre', '20 Jahre', '🎓'),
+  ],
+};
+const PH = new Set(DEFAULTS.fa.map(x => x.q));
+const isPH = q => PH.has((q.q || '').trim());
+const clone = o => JSON.parse(JSON.stringify(o));
+
+let QSTORE = loadQuestions();
+function loadQuestions(){
+  try{
+    const s = JSON.parse(localStorage.getItem('quizArena.questions') || 'null');
+    if (s && typeof s === 'object'){
+      for (const c of CATS) if (!Array.isArray(s[c.id])) s[c.id] = clone(DEFAULTS[c.id]);
+      // Update: neue Standardfragen zu bereits gespeicherten Fragen hinzufügen (eigene bleiben erhalten)
+      if ((+localStorage.getItem('quizArena.qver') || 1) < 2){
+        for (const c of CATS) if (c.id !== 'fa'){
+          const have = new Set(s[c.id].map(q => q.q));
+          DEFAULTS[c.id].forEach(q => { if (!have.has(q.q)) s[c.id].push(clone(q)); });
+        }
+        localStorage.setItem('quizArena.questions', JSON.stringify(s));
+      }
+      localStorage.setItem('quizArena.qver', '2');
+      return s;
+    }
+  }catch(e){}
+  return clone(DEFAULTS);
+}
+function storeQuestions(){ localStorage.setItem('quizArena.questions', JSON.stringify(QSTORE)); }
+const validQ = q => q && (q.q||'').trim() && (q.a[q.c]||'').trim() && q.a.filter(t => (t||'').trim()).length >= 2;
+
+/* ------------------------------ Helfer ------------------------------ */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const rid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+function makeCode(){ const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for (let i=0;i<5;i++) s += ch[Math.floor(Math.random()*ch.length)]; return s; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function confetti(n=160){
+  const cols=['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7','#ec4899','#fff'];
+  for (let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='conf';
+    d.style.left=Math.random()*100+'vw'; d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(2.5+Math.random()*3)+'s'; d.style.animationDelay=(Math.random()*1.5)+'s';
+    d.style.borderRadius=Math.random()<.4?'50%':'3px';
+    document.body.appendChild(d); setTimeout(()=>d.remove(),8000);
+  }
+}
+(function deco(){
+  // funkelnde Sterne + schwebende Kerzen und Zauber-Dinge
+  const stars = Array.from({length:70}, (_,i) => `<i class="st" style="left:${(i*137)%100}%;top:${(i*53)%100}%;animation-delay:${-(i%9)*.4}s;transform:scale(${.6+(i%3)*.5})"></i>`).join('');
+  const em=['🕯️','🦉','⚡','🧹','📜','🕯️','🔮','🗝️','🪄','🕯️','🏰','✨','🕯️','📖'];
+  $('#deco').innerHTML = stars + em.map((e,i)=>`<span class="fl" style="left:${(i*71+5)%94}%;top:${(i*37+4)%88}%;animation-delay:${-i*1.1}s">${e}</span>`).join('');
+})();
+
+/* ------------------------------ Sound ------------------------------ */
+let AC = null, SOUND = localStorage.getItem('quizArena.sound') !== 'off';
+function tone(f, d=.12, type='triangle', vol=.12, delay=0){
+  if (!SOUND) return;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .05);
+  }catch(e){}
+}
+function sound(n){
+  if (n==='tick') tone(880,.06,'square',.04);
+  if (n==='join'){ tone(660,.1); tone(990,.12,'triangle',.12,.08); }
+  if (n==='start'){ tone(440,.15,'sawtooth',.05); tone(660,.25,'sawtooth',.05,.15); }
+  if (n==='reveal') [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.09));
+  if (n==='end') [523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.15));
+}
+
+/* =====================================================================
+   START / ROUTING
+   ===================================================================== */
+function boot(){
+const params = new URLSearchParams(location.search);
+if (typeof Peer === 'undefined'){
+  app.innerHTML = `<div class="screen center"><div class="card"><h2>😕 Keine Verbindung</h2>
+  <p>Die Quiz-Bausteine konnten nicht geladen werden.<br>Bitte prüfe die Internetverbindung und lade die Seite neu.</p>
+  <button class="btn" onclick="location.reload()">Neu laden</button></div></div>`;
+} else if (params.get('join') !== null){
+  studentStart(params.get('join'));
+} else {
+  renderHome();
+}
+}
+
+function renderHome(){
+  if (isTeacher()) return renderTeacher();
+  app.innerHTML = `<div class="screen center">
+    <div class="hero">🏰</div>
+    <h1>Das große Zauberquiz</h1>
+    <div class="sub">Klasse 6 · Don Bosco Gymnasium Essen · mit Frau Albrecht</div>
+    <div class="homebtns" style="margin-top:20px">
+      <button class="btn purple" onclick="askCode()">📱 Mitspielen<small>als Schüler/in mit dem Spiel-Code</small></button>
+      <button class="btn pink" onclick="renderLogin()">🔐 Lehrerzimmer<small>Spiel starten · Fragen bearbeiten</small></button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Lehrkraft-Login (PIN) ----------
+   Die PIN schützt Spielstart und Fragen-Editor vor neugierigen Schülerhänden.
+   Sie wird nur als Prüfsumme in diesem Browser gespeichert (kein Server, kein Account). */
+const pinHash = p => { let h = 2166136261; for (const ch of 'zauberquiz6:' + p){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+const hasPin = () => !!localStorage.getItem('quizArena.pin');
+const isTeacher = () => sessionStorage.getItem('quizArena.teacher') === '1';
+function renderLogin(){
+  if (isTeacher()) return renderTeacher();
+  const has = hasPin();
+  app.innerHTML = `<div class="screen center"><div class="card pinbox" style="max-width:480px;width:100%">
+    <div class="s-big">🔐</div><h2>Lehrerzimmer</h2>
+    <p>${has ? 'Bitte die Lehrer-PIN eingeben.' : 'Erster Besuch: Bitte eine PIN (4–8 Ziffern) festlegen. Sie gilt für diesen Browser/dieses Gerät.'}</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    ${has ? '' : '<p style="margin:.8em 0 .3em">PIN wiederholen:</p><input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">'}
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="btn ghost" onclick="renderHome()">← Zurück</button>
+      <button class="btn" onclick="doLogin()">${has ? 'Eintreten' : 'PIN speichern'} ➜</button></div>
+    ${has ? '<p style="margin-top:16px"><a href="#" onclick="forgotPin();return false" style="color:#5a1a8a">PIN vergessen?</a></p>' : ''}
+  </div></div>`;
+  app.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
+  $('#pin').focus();
+}
+function doLogin(){
+  const p = $('#pin').value.trim();
+  if (!/^\d{4,8}$/.test(p)){ toast('Die PIN besteht aus 4–8 Ziffern'); return; }
+  if (!hasPin()){
+    if (p !== $('#pin2').value.trim()){ toast('Die beiden PINs sind nicht gleich'); return; }
+    localStorage.setItem('quizArena.pin', pinHash(p)); toast('PIN gespeichert ✔');
+  } else if (localStorage.getItem('quizArena.pin') !== pinHash(p)){
+    toast('Falsche PIN'); $('#pin').value = ''; return;
+  }
+  sessionStorage.setItem('quizArena.teacher', '1');
+  renderTeacher();
+}
+function forgotPin(){
+  if (!confirm('PIN zurücksetzen?\n\nZum Schutz werden dabei auch alle selbst geschriebenen Fragen auf diesem Gerät gelöscht (vorher am besten exportieren). Danach kann eine neue PIN festgelegt werden.')) return;
+  localStorage.removeItem('quizArena.pin'); localStorage.removeItem('quizArena.questions'); localStorage.removeItem('quizArena.host');
+  QSTORE = clone(DEFAULTS); renderLogin();
+}
+function logout(){ sessionStorage.removeItem('quizArena.teacher'); renderHome(); }
+function changePin(){ if (!confirm('Neue PIN festlegen?')) return; localStorage.removeItem('quizArena.pin'); sessionStorage.removeItem('quizArena.teacher'); renderLogin(); }
+function renderTeacher(){
+  if (!isTeacher()) return renderLogin();
+  const saved = loadHostState(), n = CATS.reduce((s,c) => s + QSTORE[c.id].filter(validQ).length, 0);
+  app.innerHTML = `<div class="screen center">
+    <div class="hero">🧙‍♀️</div>
+    <h1>Lehrerzimmer</h1>
+    <div class="sub">${n} Fragen im Fragenpool · pro Spiel werden ${SETUP.total} zufällig gezogen</div>
+    <div class="homebtns" style="margin-top:20px">
+      <button class="btn" onclick="renderSetup()">🎮 Neues Spiel<small>auf dem Smartboard starten</small></button>
+      ${saved ? `<button class="btn orange" onclick="resumeHost()">⏯️ Spiel fortsetzen<small>Code ${esc(saved.code)} · ${Object.keys(saved.players||{}).length} Spieler/innen</small></button>` : ''}
+      <button class="btn pink" onclick="renderEditor()">✏️ Fragen bearbeiten<small>hinzufügen · ändern · löschen</small></button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn ghost" onclick="changePin()">🔑 PIN ändern</button>
+      <button class="btn ghost" onclick="logout()">🚪 Abmelden</button>
+    </div>
+  </div>`;
+}
+function askCode(){
+  app.innerHTML = `<div class="screen center"><div class="card" style="max-width:480px;width:100%">
+    <div class="s-big">📱</div><h2>Spiel-Code eingeben</h2>
+    <p>Der Code steht auf dem Smartboard.</p>
+    <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" style="font-size:2rem;text-align:center;letter-spacing:.3em;width:100%;text-transform:uppercase" placeholder="ABCDE">
+    <div style="margin-top:16px"><button class="btn big" onclick="go()">Weiter ➜</button></div>
+  </div></div>`;
+  window.go = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length===5) location.href = location.pathname + '?join=' + c; else toast('Der Code hat 5 Zeichen'); };
+  $('#code').focus();
+}
+
+/* =====================================================================
+   LEHRKRAFT / SMARTBOARD
+   ===================================================================== */
+let H = null;           // Host-Zustand
+let SETUP = Object.assign({cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 5, random: true},
+  JSON.parse(localStorage.getItem('quizArena.setup') || 'null') || {});
+
+function renderSetup(){
+  if (!isTeacher()) return renderLogin();
+  const phCount = QSTORE.fa.filter(isPH).length;
+  app.innerHTML = `<div class="screen">
+    <div class="topbar"><button class="btn ghost" onclick="readSetup();renderTeacher()">← Zurück</button><h2>🎮 Neues Spiel einrichten</h2></div>
+    <div class="card">
+      <h2>1. Kategorien wählen</h2>
+      <div class="catgrid">${CATS.map(c=>{
+        const n = QSTORE[c.id].filter(validQ).length, on = SETUP.cats.includes(c.id);
+        return `<div class="catcard ${on?'':'off'}" style="--c:${c.color}" onclick="toggleCat('${c.id}')">
+          <span class="tick">${on?'✅':'⬜'}</span><div class="em">${c.emoji}</div><b>${c.name}</b>${n} Fragen</div>`;}).join('')}
+      </div>
+      ${phCount && SETUP.cats.includes('fa') ? `<p class="warn">⚠️ In „Frau Albrecht“ stehen noch ${phCount} Platzhalter-Fragen. Bitte vorher unter <a href="#" onclick="renderEditor('fa');return false">✏️ Fragen bearbeiten</a> anpassen (richtige Antwort ankreuzen!).</p>` : ''}
+    </div>
+    <div class="card settings">
+      <label>Fragen pro Spiel (gesamt)<select id="total">${[10,15,20,25,30].map(n=>`<option value="${n}" ${n==SETUP.total?'selected':''}>${n} Fragen</option>`).join('')}</select></label>
+      <label>Zeit pro Frage<select id="time">${[10,15,20,30,45,60].map(n=>`<option value="${n}" ${n==SETUP.time?'selected':''}>${n} Sekunden</option>`).join('')}</select></label>
+      <label>Max. Personen pro Gruppe<select id="maxPer">${[3,4,5,6,7,8].map(n=>`<option ${n==SETUP.maxPer?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>Auswahl<select id="random"><option value="1" ${SETUP.random?'selected':''}>zufällig aus dem Pool ziehen</option><option value="0" ${!SETUP.random?'selected':''}>der Reihe nach wie im Editor</option></select></label>
+    </div>
+    <div class="row"><span class="sub" style="font-style:normal">Die Fragen werden gleichmäßig auf die gewählten Kategorien verteilt – jedes Spiel ist anders.</span><span class="grow"></span>
+      <button class="btn big" onclick="createGame()" ${SETUP.cats.length?'':'disabled'}>Spiel öffnen ➜</button></div>
+  </div>`;
+}
+function readSetup(){
+  if (!$('#total')) return;
+  SETUP.total = +$('#total').value; SETUP.time = +$('#time').value; SETUP.maxPer = +$('#maxPer').value; SETUP.random = $('#random').value==='1';
+  localStorage.setItem('quizArena.setup', JSON.stringify(SETUP));
+}
+function toggleCat(id){
+  readSetup();
+  SETUP.cats = SETUP.cats.includes(id) ? SETUP.cats.filter(x=>x!==id) : CATS.map(c=>c.id).filter(x=>x===id || SETUP.cats.includes(x));
+  localStorage.setItem('quizArena.setup', JSON.stringify(SETUP));
+  renderSetup();
+}
+// Zieht insgesamt s.total Fragen (Standard 20), reihum aus den gewählten Kategorien,
+// damit alle Kategorien gleich oft drankommen. Gespielt wird Kategorie für Kategorie.
+function buildQuestions(s){
+  const cats = CATS.filter(c => s.cats.includes(c.id));
+  const pools = cats.map(c => { const l = QSTORE[c.id].filter(validQ); return s.random ? shuffle(l) : l.slice(); });
+  const picked = cats.map(() => []);
+  let total = 0, more = true;
+  while (total < s.total && more){
+    more = false;
+    const order = s.random ? shuffle(cats.map((_,i) => i)) : cats.map((_,i) => i);
+    for (const i of order){
+      if (total >= s.total) break;
+      if (pools[i].length){ picked[i].push(pools[i].shift()); total++; more = true; }
+    }
+  }
+  const out = [];
+  cats.forEach((cat,i) => picked[i].forEach(q => {
+    const opts = shuffle(q.a.map((t,j)=>({t:(t||'').trim(), ok:j===q.c})).filter(o=>o.t));
+    out.push({cat:cat.id, q:q.q.trim(), e:q.e||'', info:q.info||'', a:opts.map(o=>o.t), c:opts.findIndex(o=>o.ok)});
+  }));
+  return out;
+}
+function createGame(){
+  readSetup();
+  const questions = buildQuestions(SETUP);
+  if (!questions.length){ toast('Keine gültigen Fragen ausgewählt'); return; }
+  H = {code: makeCode(), settings: {...SETUP}, questions, qi: -1, phase: 'lobby', players: {}, answers: {}};
+  saveHost(); startHostPeer(); render();
+}
+function saveHost(){
+  if (!H) return;
+  const {code, settings, questions, qi, phase, players} = H;
+  localStorage.setItem('quizArena.host', JSON.stringify({code, settings, questions, qi, phase, players}));
+}
+function loadHostState(){ try{ return JSON.parse(localStorage.getItem('quizArena.host') || 'null'); }catch(e){ return null; } }
+function resumeHost(){
+  if (!isTeacher()) return renderLogin();
+  const s = loadHostState(); if (!s) return renderTeacher();
+  H = {...s, answers: {}};
+  Object.values(H.players).forEach(p => p.connected = false);
+  // laufende Frage wird nach dem Neuladen wiederholt, bereits aufgelöste zählt
+  if (H.phase === 'question' || H.phase === 'intro'){ H.qi--; H.phase = 'board'; }
+  if (H.phase === 'reveal') H.phase = 'board';
+  if (H.phase === 'board' && H.qi < 0) H.phase = 'lobby';
+  startHostPeer(); render();
+}
+
+/* ---------- Netzwerk (Host) ---------- */
+function startHostPeer(){
+  if (H.peer){ try{ H.peer.destroy(); }catch(e){} }
+  H.conns = new Map(); H.pending = new Set(); H.online = false;
+  const peer = new Peer(PREFIX + H.code, {debug: 1});
+  H.peer = peer;
+  peer.on('open', () => { H.online = true; H.idRetries = 0; setNet(); });
+  peer.on('connection', conn => {
+    H.pending.add(conn);
+    conn.on('open', () => conn.send(helloMsg()));
+    conn.on('data', d => onHostData(conn, d));
+    conn.on('close', () => {
+      H.pending.delete(conn);
+      if (conn.cid && H.conns.get(conn.cid) === conn){
+        H.conns.delete(conn.cid);
+        const p = H.players[conn.cid]; if (p) p.connected = false;
+        refreshLive();
+      }
+    });
+    conn.on('error', () => {});
+  });
+  peer.on('disconnected', () => { H.online = false; setNet(); setTimeout(() => { if (!peer.destroyed && H.peer === peer) peer.reconnect(); }, 1500); });
+  peer.on('error', err => {
+    console.warn('Peer-Fehler', err.type, err);
+    if (err.type === 'unavailable-id'){
+      // Raum-ID noch belegt (z. B. nach Neuladen). Kurz warten, dann neu versuchen.
+      H.idRetries = (H.idRetries || 0) + 1;
+      if (H.idRetries < 8) setTimeout(() => { if (H && H.peer === peer) startHostPeer(); }, 4000);
+      else { H.code = makeCode(); H.idRetries = 0; saveHost(); startHostPeer(); render(); }
+    } else if (['network','server-error','socket-error','socket-closed'].includes(err.type)){
+      H.online = false; setNet();
+    }
+  });
+}
+function setNet(){
+  const el = $('#net'); if (!el || !H) return;
+  el.textContent = H.online ? '🟢 Spiel ist offen' : '🟠 Verbinde mit dem Internet …';
+}
+const teamCounts = () => { const c = TEAMS.map(()=>0); Object.values(H.players).forEach(p => c[p.team]++); return c; };
+const helloMsg = () => ({t:'hello', teams: teamCounts(), max: H.settings.maxPer, phase: H.phase});
+function cleanName(n){
+  n = String(n || '').replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+  return (n.length >= 2 && n.length <= 14) ? n : '';
+}
+function onHostData(conn, d){
+  if (!d || typeof d !== 'object' || !H) return;
+  if (d.t === 'join'){
+    const cid = String(d.cid || '').slice(0, 64); if (!cid) return;
+    let p = H.players[cid];
+    if (!p){
+      const name = cleanName(d.name), team = +d.team;
+      if (!name) return conn.send({t:'reject', reason:'Bitte gib einen Spitznamen mit 2–14 Zeichen ein.'});
+      if (!(team >= 0 && team < TEAMS.length)) return conn.send({t:'reject', reason:'Bitte wähle eine Gruppe.'});
+      if (Object.values(H.players).some(x => x.name.toLowerCase() === name.toLowerCase()))
+        return conn.send({t:'reject', reason:'Diesen Namen gibt es schon – nimm bitte einen anderen.'});
+      if (teamCounts()[team] >= H.settings.maxPer) return conn.send({t:'reject', reason:'Diese Gruppe ist schon voll.', teams: teamCounts()});
+      p = H.players[cid] = {cid, name, team, score:0, streak:0, correct:0, last:null};
+      sound('join');
+    }
+    const old = H.conns.get(cid); if (old && old !== conn){ try{ old.close(); }catch(e){} }
+    conn.cid = cid; H.conns.set(cid, conn); H.pending.delete(conn); p.connected = true;
+    saveHost(); sendState(cid); refreshLive();
+  }
+  else if (d.t === 'answer'){
+    const cid = conn.cid, p = cid && H.players[cid];
+    if (!p || H.phase !== 'question' || d.qi !== H.qi || H.answers[cid]) return;
+    const q = H.questions[H.qi], ch = +d.choice;
+    if (!(ch >= 0 && ch < q.a.length)) return;
+    H.answers[cid] = {choice: ch, t: Date.now() - H.qStart};
+    sendState(cid); refreshLive();
+    const connected = Object.values(H.players).filter(x => x.connected);
+    if (connected.length && connected.every(x => H.answers[x.cid])) setTimeout(() => { if (H.phase === 'question') reveal(); }, 700);
+  }
+}
+function playerRanks(){
+  const arr = Object.values(H.players).sort((a,b) => b.score - a.score);
+  const r = {}; let last = null, rank = 0;
+  arr.forEach((p,i) => { if (p.score !== last){ rank = i + 1; last = p.score; } r[p.cid] = rank; });
+  return {r, arr};
+}
+function teamRanking(){
+  const list = TEAMS.map((t,id) => {
+    const ms = Object.values(H.players).filter(p => p.team === id);
+    const sum = ms.reduce((s,p) => s + p.score, 0);
+    return {...t, id, members: ms.length, avg: ms.length ? Math.round(sum / ms.length) : 0};
+  }).filter(t => t.members).sort((a,b) => b.avg - a.avg);
+  let last = null, rank = 0;
+  list.forEach((t,i) => { if (t.avg !== last){ rank = i + 1; last = t.avg; } t.rank = rank; });
+  return list;
+}
+function stateFor(p){
+  const {r, arr} = playerRanks(), tr = teamRanking(), q = H.questions[H.qi];
+  const myTeam = tr.find(t => t.id === p.team) || {};
+  const s = {t:'state', phase:H.phase, name:p.name, team:p.team, score:p.score, rank:r[p.cid], players:arr.length,
+    teamRank: myTeam.rank, teamCount: tr.length, teamAvg: myTeam.avg, qi:H.qi, total:H.questions.length, correct:p.correct};
+  if (q && ['intro','question','reveal'].includes(H.phase)) s.cat = q.cat;
+  if (q && (H.phase === 'question' || H.phase === 'reveal')){ s.q = q.q; s.a = q.a; }
+  if (H.phase === 'question'){
+    s.remaining = Math.max(0, H.limit - (Date.now() - H.qStart));
+    s.answered = H.answers[p.cid] ? H.answers[p.cid].choice : null;
+  }
+  if (H.phase === 'reveal'){ s.c = q.c; s.last = p.last; s.streak = p.streak; }
+  return s;
+}
+function sendState(cid){
+  const conn = H.conns.get(cid), p = H.players[cid];
+  if (conn && conn.open && p){ try{ conn.send(stateFor(p)); }catch(e){} }
+}
+function broadcast(){ for (const cid of H.conns.keys()) sendState(cid); }
+function refreshLive(){
+  if (!H) return;
+  if (H.phase === 'lobby'){
+    const el = $('#teams'); if (el) el.innerHTML = lobbyTeams();
+    const b = $('#primary'); if (b) b.disabled = !Object.keys(H.players).length;
+    const c = $('#pcount'); if (c) c.textContent = Object.keys(H.players).length;
+    for (const conn of H.pending) if (conn.open) try{ conn.send(helloMsg()); }catch(e){}
+  }
+  if (H.phase === 'question') updateAnswered();
+}
+
+/* ---------- Spielablauf ---------- */
+function goNext(){
+  if (H.qi + 1 >= H.questions.length) return endGame();
+  H.qi++;
+  const prev = H.questions[H.qi - 1], cur = H.questions[H.qi];
+  if (!prev || prev.cat !== cur.cat){ H.phase = 'intro'; saveHost(); render(); broadcast(); sound('start'); }
+  else startQuestion();
+}
+function startQuestion(){
+  H.phase = 'question'; H.answers = {}; H.limit = H.settings.time * 1000; H.qStart = Date.now();
+  saveHost(); render(); broadcast();
+  clearInterval(H.timer); let lastSec = null;
+  H.timer = setInterval(() => {
+    const rem = Math.max(0, H.limit - (Date.now() - H.qStart)), sec = Math.ceil(rem / 1000);
+    const t = $('#timer');
+    if (t){ t.style.setProperty('--p', (rem / H.limit * 100) + '%'); t.querySelector('span').textContent = sec; t.classList.toggle('hurry', sec <= 5); }
+    if (sec !== lastSec && sec <= 5 && sec > 0) sound('tick');
+    lastSec = sec;
+    if (rem <= 0) reveal();
+  }, 200);
+}
+function reveal(){
+  if (H.phase !== 'question') return;
+  clearInterval(H.timer);
+  const q = H.questions[H.qi];
+  for (const p of Object.values(H.players)){
+    const a = H.answers[p.cid];
+    if (a && a.choice === q.c){
+      p.streak++; p.correct++;
+      const speed = Math.max(0, 1 - a.t / H.limit);
+      const bonus = p.streak >= 2 ? Math.min(200, (p.streak - 1) * 50) : 0;
+      const pts = Math.round(500 + 500 * speed) + bonus;
+      p.score += pts; p.last = {correct:true, pts, bonus, choice:a.choice};
+    } else {
+      p.streak = 0; p.last = {correct:false, pts:0, choice: a ? a.choice : null};
+    }
+  }
+  H.phase = 'reveal'; saveHost(); render(); broadcast(); sound('reveal');
+}
+function showBoard(){ H.phase = 'board'; saveHost(); render(); broadcast(); }
+function endGame(){ clearInterval(H.timer); H.phase = 'end'; saveHost(); render(); broadcast(); sound('end'); confetti(220); }
+function kick(cid){
+  const p = H.players[cid]; if (!p) return;
+  if (!confirm(`„${p.name}“ aus dem Spiel entfernen?`)) return;
+  const conn = H.conns.get(cid);
+  if (conn){ try{ conn.send({t:'kicked'}); }catch(e){} setTimeout(() => { try{ conn.close(); }catch(e){} }, 300); H.conns.delete(cid); }
+  delete H.players[cid]; saveHost(); refreshLive();
+}
+function quitGame(){
+  if (!confirm('Spiel wirklich beenden und zur Startseite?')) return;
+  clearInterval(H.timer); try{ H.peer.destroy(); }catch(e){}
+  localStorage.removeItem('quizArena.host'); H = null; renderTeacher();
+}
+
+/* ---------- Host-Bildschirme ---------- */
+function render(){
+  if (!H) return renderHome();
+  ({lobby:renderLobby, intro:renderIntro, question:renderQuestion, reveal:renderReveal, board:renderBoard, end:renderEnd})[H.phase]();
+  if (H.phase !== 'lobby') addCorner();
+}
+function joinUrl(){ return location.origin + location.pathname + '?join=' + H.code; }
+function lobbyTeams(){
+  return TEAMS.map((t,id) => {
+    const ms = Object.values(H.players).filter(p => p.team === id);
+    return `<div class="team" style="--c:${t.color}"><div class="th"><span>${t.emoji} ${t.name}</span><span>${ms.length}/${H.settings.maxPer}</span></div>
+      <div class="tb">${ms.map(p => `<div class="pchip ${p.connected?'':'off'}" title="Antippen zum Entfernen" onclick="kick('${p.cid}')">${esc(p.name)}</div>`).join('') || '<span class="muted">noch niemand …</span>'}</div></div>`;
+  }).join('');
+}
+function renderLobby(){
+  const isFile = location.protocol === 'file:';
+  app.innerHTML = `<div class="screen">
+    <div class="topbar"><button class="btn ghost" onclick="quitGame()">✖ Beenden</button><h2>📲 Mit dem iPad beitreten!</h2><span class="net" id="net"></span></div>
+    ${isFile ? `<div class="warn">⚠️ Diese Datei ist nur lokal geöffnet (file://). Die iPads können den QR-Code so nicht öffnen.
+      Bitte die Datei ins Internet hochladen (z. B. GitHub Pages oder Netlify) und von dort auf dem Smartboard öffnen. Zum Testen am selben Gerät:
+      zweiten Tab mit „📱 Mitspielen“ und dem Code öffnen.</div>` : ''}
+    <div class="lobby">
+      <div class="card qrbox">
+        <b style="font-size:1.3rem">1. QR-Code mit der Kamera scannen</b>
+        <div id="qr"></div>
+        <b>oder Code eingeben:</b><div class="code">${H.code}</div>
+        <div class="url">${esc(joinUrl())}</div>
+        <b style="font-size:1.1rem">2. Spitzname + Gruppe wählen</b>
+        <div class="muted">Kein Account, keine E-Mail nötig 🔒</div>
+      </div>
+      <div>
+        <div class="teams" id="teams">${lobbyTeams()}</div>
+        <p style="color:#fff;font-weight:700">Tipp: Namen antippen, um sie zu entfernen.</p>
+      </div>
+    </div>
+    <div class="row"><span class="answered">👥 <span id="pcount">${Object.keys(H.players).length}</span> dabei · ${H.questions.length} Fragen</span><span class="grow"></span>
+      <button id="primary" class="btn big" onclick="goNext()" ${Object.keys(H.players).length?'':'disabled'}>Quiz starten 🚀</button></div>
+  </div>`;
+  try{ new QRCode($('#qr'), {text: joinUrl(), width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M}); }
+  catch(e){ $('#qr').textContent = 'QR-Code konnte nicht erzeugt werden.'; }
+  setNet();
+}
+function renderIntro(){
+  const cat = catById(H.questions[H.qi].cat);
+  const catsInGame = [...new Set(H.questions.map(q => q.cat))];
+  const n = H.questions.filter(q => q.cat === cat.id).length;
+  app.innerHTML = `<div class="screen center">
+    <div class="sub" style="font-size:1.6rem;font-weight:800">Runde ${catsInGame.indexOf(cat.id) + 1} von ${catsInGame.length}</div>
+    <div class="introcard" style="--c:${cat.color}"><div class="intro">${cat.emoji}</div><h1>${cat.name}</h1><div style="font-size:1.4rem;font-weight:800">${n} Fragen</div></div>
+    <button id="primary" class="btn big" onclick="startQuestion()">Los geht's! ➜</button>
+  </div>`;
+}
+function optTiles(q, reveal){
+  const counts = q.a.map(() => 0);
+  if (reveal) Object.values(H.answers).forEach(a => counts[a.choice]++);
+  return `<div class="opts">${q.a.map((t,i) => `<div class="opt ${reveal ? (i===q.c ? 'right' : 'wrong') : ''}" style="--c:${OPT[i].c}">
+     <span class="sh">${OPT[i].s}</span><span>${esc(t)}</span>${reveal ? `<span class="cnt">${i===q.c?'✔ ':''}${counts[i]}</span>` : ''}</div>`).join('')}</div>`;
+}
+function qHeader(q){
+  const cat = catById(q.cat);
+  return `<div class="qtop"><span class="chip" style="background:${cat.color}">${cat.emoji} ${cat.name}</span>
+    <span class="qnum">Frage ${H.qi + 1} / ${H.questions.length}</span>
+    <div class="timer" id="timer"><span>${H.phase==='question' ? H.settings.time : '✔'}</span></div></div>
+    <div class="qbox">${q.e ? `<div class="qemoji">${esc(q.e)}</div>` : ''}<div class="qtext">${esc(q.q)}</div></div>`;
+}
+function renderQuestion(){
+  const q = H.questions[H.qi];
+  app.innerHTML = `<div class="screen">${qHeader(q)}${optTiles(q, false)}
+    <div class="qbottom"><span class="answered" id="answered"></span><div class="tdots" id="tdots"></div>
+    <button id="primary" class="btn orange" onclick="reveal()">Auflösen ➜</button></div></div>`;
+  updateAnswered();
+}
+function updateAnswered(){
+  const el = $('#answered'); if (!el) return;
+  const ps = Object.values(H.players);
+  el.textContent = `✋ ${Object.keys(H.answers).length} / ${ps.filter(p=>p.connected).length} Antworten`;
+  $('#tdots').innerHTML = TEAMS.map((t,id) => {
+    const ms = ps.filter(p => p.team === id); if (!ms.length) return '';
+    const done = ms.filter(p => H.answers[p.cid]).length;
+    return `<span class="tdot ${done===ms.length?'done':''}" style="--c:${t.color}">${t.emoji} ${done}/${ms.length}</span>`;
+  }).join('');
+}
+function renderReveal(){
+  const q = H.questions[H.qi], ps = Object.values(H.players);
+  const right = ps.filter(p => p.last && p.last.correct);
+  const fastest = Object.entries(H.answers).filter(([cid,a]) => a.choice === q.c && H.players[cid]).sort((a,b) => a[1].t - b[1].t)[0];
+  const fp = fastest && H.players[fastest[0]];
+  const last = H.qi + 1 >= H.questions.length;
+  app.innerHTML = `<div class="screen">${qHeader(q)}${optTiles(q, true)}
+    <div class="revealbar">✅ ${right.length} von ${ps.length} richtig
+      ${fp ? ` · ⚡ Am schnellsten: <b>${esc(fp.name)}</b> ${TEAMS[fp.team].emoji} (${(fastest[1].t/1000).toFixed(1)} s)` : ''}
+      ${q.info ? `<div class="info">💡 ${esc(q.info)}</div>` : ''}</div>
+    <div class="row"><span class="grow"></span>
+      ${last ? `<button id="primary" class="btn big pink" onclick="showBoard()">🏆 Endstand ➜</button>`
+             : `<button class="btn purple" onclick="showBoard()">🏆 Zwischenstand</button><button id="primary" class="btn big" onclick="goNext()">Nächste Frage ➜</button>`}
+    </div></div>`;
+  if (right.length && right.length === ps.length) confetti(80);
+}
+function teamBars(tr){
+  const max = Math.max(1, ...tr.map(t => t.avg));
+  return tr.map(t => `<div class="tbar"><span class="rk">${t.rank}.</span><span class="em">${t.emoji}</span>
+    <div class="grow"><div style="font-size:1rem">${t.name} <span class="muted">(${t.members})</span></div>
+    <div class="bar" style="--c:${t.color};width:0" data-w="${Math.max(4, t.avg / max * 100)}%">${t.avg}</div></div></div>`).join('');
+}
+function animateBars(){ requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.bar[data-w]').forEach(b => b.style.width = b.dataset.w), 50)); }
+const medal = r => r===1 ? '🥇' : r===2 ? '🥈' : r===3 ? '🥉' : r + '.';
+function playerList(n){
+  const {r, arr} = playerRanks();
+  return `<ol class="plist">${arr.slice(0, n).map((p,i) => `<li style="animation-delay:${i*.06}s"><span class="medal">${medal(r[p.cid])}</span>
+    <span>${TEAMS[p.team].emoji}</span><span>${esc(p.name)}</span>${p.streak >= 3 ? '<span title="Serie">🔥' + p.streak + '</span>' : ''}<span class="pts">${p.score}</span></li>`).join('')}</ol>`;
+}
+function renderBoard(){
+  const last = H.qi + 1 >= H.questions.length;
+  app.innerHTML = `<div class="screen">
+    <div class="topbar"><h2>🏆 ${last ? 'Endstand' : 'Zwischenstand'} nach Frage ${H.qi + 1}</h2></div>
+    <div class="board">
+      <div class="card"><h2>👥 Gruppen <span class="muted" style="font-size:1rem">(Ø Punkte pro Person)</span></h2>${teamBars(teamRanking())}</div>
+      <div class="card"><h2>⭐ Top 10</h2>${playerList(10)}</div>
+    </div>
+    <div class="row"><span class="grow"></span>
+      ${last ? `<button id="primary" class="btn big pink" onclick="endGame()">🎉 Siegerehrung ➜</button>`
+             : `<button id="primary" class="btn big" onclick="goNext()">Nächste Frage ➜</button>`}</div>
+  </div>`;
+  animateBars();
+}
+function renderEnd(){
+  const tr = teamRanking();
+  const order = [tr[1], tr[0], tr[2]];             // 2 – 1 – 3
+  const hts = ['24vh','32vh','17vh'];
+  app.innerHTML = `<div class="screen center">
+    <h1>🎉 Siegerehrung 🎉</h1>
+    <div class="podium">${order.map((t,i) => t ? `<div class="pod"><div class="em">${t.emoji}</div><div class="nm">${t.name}<br>${t.avg} Ø</div>
+      <div class="blk" style="--c:${t.color};height:${hts[i]};animation-delay:${[.6,1.2,0][i]}s">${medal(t.rank)}</div></div>` : '').join('')}</div>
+    <div class="card" style="width:min(700px,100%);text-align:left"><h2>⭐ Beste Einzelspieler/innen</h2>${playerList(5)}</div>
+    <div class="row"><button class="btn ghost" onclick="showBoard()">📊 Rangliste</button>
+      <button class="btn purple" onclick="quitGame()">🏠 Neues Spiel</button></div>
+  </div>`;
+}
+function addCorner(){
+  const c = document.createElement('div'); c.className = 'corner';
+  c.innerHTML = `<span class="cc">📲 Code: <b>${H.code}</b></span>
+    <button onclick="toggleSound(this)">${SOUND ? '🔊' : '🔇'}</button>
+    <button onclick="toggleFS()" title="Vollbild">⛶</button>
+    <button onclick="quitGame()" title="Spiel beenden">✖</button>`;
+  app.firstElementChild.appendChild(c);
+}
+function toggleSound(b){ SOUND = !SOUND; localStorage.setItem('quizArena.sound', SOUND ? 'on' : 'off'); b.textContent = SOUND ? '🔊' : '🔇'; }
+function toggleFS(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+document.addEventListener('keydown', e => {
+  if (!H || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight'){ const b = $('#primary'); if (b && !b.disabled){ e.preventDefault(); b.click(); } }
+});
+
+/* ---------- Fragen-Editor ---------- */
+let EDCAT = 'fa';
+function renderEditor(cat){
+  if (!isTeacher()) return renderLogin();
+  if (cat) EDCAT = cat;
+  const list = QSTORE[EDCAT], c = catById(EDCAT);
+  const bad = list.filter(q => !validQ(q)).length;
+  app.innerHTML = `<div class="screen">
+    <div class="topbar"><button class="btn ghost" onclick="edSave(true);renderTeacher()">← Fertig</button><h2>✏️ Fragen bearbeiten</h2></div>
+    <div class="tabs">${CATS.map(k => `<button class="tab ${k.id===EDCAT?'on':''}" style="--c:${k.color}" onclick="edSwitch('${k.id}')">${k.emoji} ${k.name} (${QSTORE[k.id].length})</button>`).join('')}</div>
+    <div class="card" style="padding:14px 18px">
+      <b>${c.emoji} ${c.name}:</b> Frage eintippen, bis zu 4 Antworten, <b>richtige Antwort mit dem Kreis ✔ markieren</b>.
+      Antwort C und D sind optional (z. B. für Richtig/Falsch-Fragen). Die Reihenfolge wird im Spiel automatisch gemischt.
+      ${bad ? `<div class="warn" style="margin-top:8px">⚠️ ${bad} Frage(n) unvollständig – sie werden im Spiel übersprungen.</div>` : ''}
+    </div>
+    <div id="edlist">${list.map(edCard).join('') || '<p style="color:#fff">Noch keine Fragen.</p>'}</div>
+    <div class="edbar">
+      <button class="btn" onclick="edAdd()">➕ Neue Frage</button>
+      <button class="btn blue" onclick="edSave()">💾 Speichern</button>
+      <button class="btn ghost" onclick="edExport()">⬇️ Alle Fragen exportieren</button>
+      <button class="btn ghost" onclick="edImport()">⬆️ Importieren</button>
+      <button class="btn ghost" onclick="edReset()">↺ Standardfragen</button>
+    </div>
+  </div>`;
+}
+function edCard(q, i){
+  return `<div class="qcard" data-i="${i}">
+    <div class="qhead"><b>Frage ${i + 1}</b>${isPH(q) ? '<span class="badge">Platzhalter – bitte anpassen</span>' : ''}
+      ${!validQ(q) ? '<span class="badge" style="background:#fecaca">unvollständig</span>' : ''}
+      <button class="x" onclick="edDel(${i})" title="Löschen">🗑️</button></div>
+    <textarea class="eq" rows="2" placeholder="Frage …">${esc(q.q)}</textarea>
+    <div class="eans">${[0,1,2,3].map(j => `<label class="ea" style="--c:${OPT[j].c}">
+      <input type="radio" name="c${i}" value="${j}" ${q.c===j?'checked':''} title="richtige Antwort">
+      <span>${OPT[j].s}</span><input class="et" value="${esc(q.a[j] || '')}" placeholder="Antwort ${'ABCD'[j]}${j>1?' (optional)':''}"></label>`).join('')}</div>
+    <div class="erow"><input class="ee" value="${esc(q.e || '')}" placeholder="Emoji, z. B. 🦉" maxlength="12">
+      <input class="ei" value="${esc(q.info || '')}" placeholder="💡 Info, die nach dem Auflösen erscheint (optional)"></div>
+  </div>`;
+}
+function edCollect(){
+  if (!$('#edlist')) return;
+  QSTORE[EDCAT] = [...document.querySelectorAll('.qcard')].map(card => ({
+    q: card.querySelector('.eq').value.trim(),
+    a: [...card.querySelectorAll('.et')].map(x => x.value.trim()),
+    c: +((card.querySelector('input[type=radio]:checked') || {}).value || 0),
+    e: card.querySelector('.ee').value.trim(),
+    info: card.querySelector('.ei').value.trim(),
+  }));
+}
+function edSave(silent){ if (!$('#edlist')) return; edCollect(); storeQuestions(); if (!silent){ toast('Gespeichert ✔'); renderEditor(); } }
+function edSwitch(id){ edSave(true); renderEditor(id); }
+function edAdd(){ edCollect(); QSTORE[EDCAT].push({q:'', a:['','','',''], c:0, e:'', info:''}); storeQuestions(); renderEditor(); window.scrollTo(0, document.body.scrollHeight); }
+function edDel(i){ if (!confirm('Diese Frage löschen?')) return; edCollect(); QSTORE[EDCAT].splice(i, 1); storeQuestions(); renderEditor(); }
+function edReset(){ if (!confirm(`Alle Fragen in „${catById(EDCAT).name}“ durch die Standardfragen ersetzen?`)) return; QSTORE[EDCAT] = clone(DEFAULTS[EDCAT]); storeQuestions(); renderEditor(); }
+function edExport(){
+  edCollect(); storeQuestions();
+  const blob = new Blob([JSON.stringify(QSTORE, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quiz-arena-fragen.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function edImport(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    try{
+      const data = JSON.parse(await inp.files[0].text()); let n = 0;
+      for (const c of CATS) if (Array.isArray(data[c.id])){
+        QSTORE[c.id] = data[c.id].filter(q => q && typeof q.q === 'string' && Array.isArray(q.a)).map(q => ({
+          q: q.q, a: [0,1,2,3].map(j => String(q.a[j] || '')), c: +q.c || 0, e: String(q.e || ''), info: String(q.info || '')}));
+        n += QSTORE[c.id].length;
+      }
+      storeQuestions(); renderEditor(); toast(`${n} Fragen importiert ✔`);
+    }catch(e){ toast('Datei konnte nicht gelesen werden'); }
+  };
+  inp.click();
+}
+
+/* =====================================================================
+   SCHÜLER/IN · iPad
+   ===================================================================== */
+const S = {code:'', cid:'', name:'', team:null, state:null, hello:null, conn:null, peer:null, retry:null, stopped:false, auto:false, error:''};
+
+function studentStart(code){
+  code = String(code || '').trim().toUpperCase();
+  if (code.length !== 5) return askCode();
+  S.code = code;
+  S.cid = localStorage.getItem('quizArena.cid') || rid();
+  localStorage.setItem('quizArena.cid', S.cid);
+  const saved = JSON.parse(localStorage.getItem('quizArena.student') || 'null');
+  if (saved && saved.code === code){ S.name = saved.name; S.team = saved.team; S.auto = true; }
+  sRender('connecting');
+  sConnect();
+  setInterval(sTick, 250);
+}
+function sConnect(){
+  if (S.stopped) return;
+  if (S.peer && !S.peer.destroyed){ try{ S.peer.destroy(); }catch(e){} }
+  const peer = new Peer({debug: 1}); S.peer = peer;
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + S.code, {reliable: true}); S.conn = conn;
+    const to = setTimeout(() => { if (!conn.open) sRetry(); }, 9000);
+    conn.on('open', () => { clearTimeout(to); banner(''); });
+    conn.on('data', sData);
+    conn.on('close', () => sRetry());
+    conn.on('error', () => sRetry());
+  });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable' && !S.state) sRender('nohost');
+    sRetry();
+  });
+}
+function sRetry(){
+  if (S.stopped || S.retry) return;
+  if (S.state) banner('📡 Verbindung unterbrochen – verbinde neu …');
+  S.retry = setTimeout(() => { S.retry = null; sConnect(); }, 3000);
+}
+function banner(t){
+  let b = $('#banner');
+  if (!t){ if (b) b.remove(); return; }
+  if (!b){ b = document.createElement('div'); b.id = 'banner'; b.className = 'banner'; document.body.appendChild(b); }
+  b.textContent = t;
+}
+function sJoin(){ if (S.conn && S.conn.open) S.conn.send({t:'join', cid:S.cid, name:S.name, team:S.team}); }
+function sData(d){
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello'){
+    S.hello = d;
+    if (S.auto || S.state) sJoin();
+    else if (!$('#sform')) sRender('form'); else sUpdateTeams();
+  }
+  else if (d.t === 'reject'){
+    S.auto = false; S.error = d.reason; localStorage.removeItem('quizArena.student');
+    if (d.teams && S.hello) S.hello.teams = d.teams;
+    sRender('form');
+  }
+  else if (d.t === 'state'){
+    const prev = S.state;
+    S.state = d; d.recv = Date.now(); S.auto = true; S.name = d.name; S.team = d.team;
+    localStorage.setItem('quizArena.student', JSON.stringify({code:S.code, name:d.name, team:d.team}));
+    // bei gleicher Frage nicht neu zeichnen, wenn sich nichts Wichtiges geändert hat
+    if (prev && prev.phase === d.phase && d.phase === 'question' && prev.qi === d.qi && prev.answered === d.answered) return;
+    sRender('state');
+    if (d.phase === 'end' || (d.phase === 'reveal' && d.last && d.last.correct)) confetti(d.phase === 'end' ? 200 : 60);
+  }
+  else if (d.t === 'kicked'){
+    S.stopped = true; localStorage.removeItem('quizArena.student');
+    try{ S.peer.destroy(); }catch(e){}
+    app.innerHTML = `<div class="screen center"><div class="card"><div class="s-big">🙈</div><h2>Du wurdest aus dem Spiel genommen.</h2>
+      <p>Vielleicht war der Name doppelt oder nicht ok? Melde dich einfach neu an.</p>
+      <button class="btn" onclick="location.reload()">Neu anmelden</button></div></div>`;
+  }
+}
+function sHead(){
+  const d = S.state, t = TEAMS[d.team];
+  return `<div class="s-head" style="border:4px solid ${t.color}"><span style="font-size:1.8rem">${t.emoji}</span><span>${esc(d.name)}</span>
+    <span class="muted" style="font-weight:700">Team ${t.name}</span><span class="pts">⭐ ${d.score}</span></div>`;
+}
+function sStats(){
+  const d = S.state;
+  return `<div class="stat"><div><b>${d.rank || '–'}.</b>Platz von ${d.players}</div><div><b>${d.teamRank || '–'}.</b>Platz Team</div><div><b>${d.correct || 0}</b>richtig</div></div>`;
+}
+function sTeamButtons(){
+  const counts = (S.hello && S.hello.teams) || TEAMS.map(() => 0), max = (S.hello && S.hello.max) || 5;
+  return TEAMS.map((t,i) => `<button class="s-team ${S.team===i?'sel':''}" style="--c:${t.color}" onclick="sPick(${i})" ${counts[i] >= max ? 'disabled' : ''}>
+    <span class="em">${t.emoji}</span>${t.name}<br><small>${counts[i]}/${max}</small></button>`).join('');
+}
+function sUpdateTeams(){ const el = $('#steams'); if (el) el.innerHTML = sTeamButtons(); }
+function sPick(i){ S.team = i; sUpdateTeams(); }
+function sRender(mode){
+  if (mode === 'connecting'){
+    app.innerHTML = `<div class="screen center"><div class="hero">📡</div><h1>Verbinde …</h1><div class="sub">Spiel-Code ${esc(S.code)}</div></div>`; return;
+  }
+  if (mode === 'nohost'){
+    app.innerHTML = `<div class="screen center"><div class="card"><div class="s-big">🔍</div><h2>Spiel ${esc(S.code)} nicht gefunden</h2>
+      <p>Ist das Spiel auf dem Smartboard schon geöffnet? Wir versuchen es weiter …</p>
+      <button class="btn ghost" onclick="askCode()">Anderen Code eingeben</button></div></div>`; return;
+  }
+  if (mode === 'form'){
+    app.innerHTML = `<div class="screen" id="sform" style="max-width:760px;margin:0 auto;width:100%">
+      <h1 style="text-align:center">🎉 Willkommen!</h1>
+      <div class="card">
+        <h2>1. Dein Spitzname</h2>
+        <input id="sname" maxlength="14" autocomplete="off" placeholder="z. B. Lena oder Blitz123" value="${esc(S.name)}" style="width:100%;font-size:1.5rem">
+        <p class="muted" style="margin:.5em 0 0">Bitte nur Vorname oder Fantasiename – keine E-Mail, kein Nachname. 🔒</p>
+      </div>
+      <div class="card"><h2>2. Deine Gruppe</h2><div class="s-teams" id="steams">${sTeamButtons()}</div></div>
+      ${S.error ? `<div class="warn">⚠️ ${esc(S.error)}</div>` : ''}
+      <button class="btn big" onclick="sSubmit()">Mitspielen! 🚀</button>
+    </div>`; return;
+  }
+  // mode === 'state'
+  const d = S.state; if (!d) return;
+  const cat = d.cat ? catById(d.cat) : null;
+  if (d.phase === 'lobby' || d.phase === 'board'){
+    app.innerHTML = `<div class="screen">${sHead()}<div class="card" style="text-align:center"><div class="s-big">${d.phase === 'lobby' ? '✅' : '📊'}</div>
+      <h2>${d.phase === 'lobby' ? 'Du bist dabei!' : 'Zwischenstand'}</h2><p style="font-size:1.2rem">Schau auf das Smartboard 👀</p></div>${d.phase === 'board' ? sStats() : ''}</div>`;
+  } else if (d.phase === 'intro'){
+    app.innerHTML = `<div class="screen">${sHead()}<div class="introcard" style="--c:${cat.color};text-align:center"><div class="intro">${cat.emoji}</div><h1>${cat.name}</h1>
+      <p style="font-size:1.3rem;font-weight:800">Gleich geht's los – mach dich bereit!</p></div></div>`;
+  } else if (d.phase === 'question'){
+    if (d.answered === null || d.answered === undefined){
+      app.innerHTML = `<div class="screen">${sHead()}
+        <div class="row"><span class="chip" style="background:${cat.color};font-size:1rem">${cat.emoji} Frage ${d.qi + 1}/${d.total}</span><span class="grow"></span>
+          <span class="chip" style="background:#7c3aed" id="stimer">⏱ –</span></div>
+        <div class="card" style="font-size:1.4rem;font-weight:800;text-align:center">${esc(d.q)}</div>
+        <div class="s-opts">${d.a.map((t,i) => `<button class="s-opt" style="--c:${OPT[i].c}" onclick="sAnswer(${i})"><span class="sh">${OPT[i].s}</span>${esc(t)}</button>`).join('')}</div></div>`;
+    } else {
+      const i = d.answered;
+      app.innerHTML = `<div class="screen">${sHead()}<div class="s-res" style="background:${OPT[i].c}"><div class="s-big">${OPT[i].s}</div>
+        <h2>Antwort ist angekommen!</h2><p style="font-size:1.2rem">„${esc(d.a[i])}“</p><p>Warte auf die anderen … <span id="stimer"></span></p></div></div>`;
+    }
+    sTick();
+  } else if (d.phase === 'reveal'){
+    const L = d.last || {};
+    const cls = L.correct ? 'ok' : (L.choice === null || L.choice === undefined) ? 'none' : 'no';
+    app.innerHTML = `<div class="screen">${sHead()}<div class="s-res ${cls}">
+      <div class="s-big">${L.correct ? '🎉' : cls === 'none' ? '⏰' : '😬'}</div>
+      <h1 style="margin:0">${L.correct ? 'Richtig!' : cls === 'none' ? 'Zeit abgelaufen' : 'Leider falsch'}</h1>
+      ${L.correct ? `<div style="font-size:2.2rem;font-weight:900">+${L.pts}</div>${L.bonus ? `<div>🔥 ${d.streak}er-Serie: +${L.bonus} Bonus</div>` : ''}`
+                  : `<p style="font-size:1.3rem">Richtig war: <b>${esc(d.a[d.c])}</b></p>`}
+      </div>${sStats()}</div>`;
+  } else if (d.phase === 'end'){
+    app.innerHTML = `<div class="screen">${sHead()}<div class="card" style="text-align:center"><div class="s-big">${d.rank <= 3 ? medal(d.rank) : '🏁'}</div>
+      <h1 style="color:var(--ink)">Platz ${d.rank} von ${d.players}</h1>
+      <p style="font-size:1.4rem;font-weight:800">${TEAMS[d.team].emoji} Team ${TEAMS[d.team].name}: Platz ${d.teamRank} von ${d.teamCount}</p>
+      <p style="font-size:1.2rem">Du hast ${d.correct} von ${d.total} Fragen richtig beantwortet und ${d.score} Punkte gesammelt. Super gemacht! 🌟</p></div></div>`;
+  }
+}
+function sSubmit(){
+  S.name = ($('#sname').value || '').trim(); S.error = '';
+  if (S.name.length < 2){ S.error = 'Bitte gib einen Spitznamen mit mindestens 2 Zeichen ein.'; return sRender('form'); }
+  if (S.team === null){ S.error = 'Bitte tippe auf deine Gruppe.'; return sRender('form'); }
+  if (!S.conn || !S.conn.open){ toast('Noch keine Verbindung – kurz warten …'); return; }
+  sJoin();
+}
+function sAnswer(i){
+  const d = S.state; if (!d || d.phase !== 'question' || d.answered != null) return;
+  if (!S.conn || !S.conn.open){ toast('Keine Verbindung!'); return; }
+  S.conn.send({t:'answer', qi:d.qi, choice:i});
+  d.answered = i; sRender('state');
+}
+function sTick(){
+  const d = S.state, el = $('#stimer');
+  if (!d || d.phase !== 'question' || !el) return;
+  const sec = Math.ceil(Math.max(0, d.remaining - (Date.now() - d.recv)) / 1000);
+  el.textContent = (d.answered == null ? '⏱ ' : '') + sec + ' s';
+}
+
+boot();
+</script>
+</body>
+</html>

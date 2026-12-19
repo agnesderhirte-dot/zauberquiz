@@ -368,7 +368,7 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 @media(max-width:700px){.pickgrid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="cinematic.css">
+<link rel="stylesheet" href="cinematic.css?v=2">
 <link rel="preload" as="image" href="assets/great-hall.png">
 <meta name="theme-color" content="#0b1013">
 </head>
@@ -378,6 +378,7 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 <div id="toast"></div>
 <noscript><div class="screen center"><h1>Bitte JavaScript aktivieren.</h1></div></noscript>
 
+<script src="atmosphere.js"></script>
 <script>
 /* =========================================================================
    QUIZ-ARENA · Klasse 6 · Don Bosco Gymnasium Essen
@@ -389,14 +390,12 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
    ========================================================================= */
 
 const PREFIX = 'dbg-quizarena6-';      // Präfix für die Raum-ID beim Vermittlungsserver
-// Die 6 Gruppen sind nach Räumen im Zauberschloss benannt
+// Die vier Häuser von Hogwarts.
 const TEAMS = [
-  {name:'Große Halle',        emoji:'🕯️', color:'#9a6412'},
-  {name:'Raum der Wünsche',   emoji:'🚪', color:'#5b21b6'},
-  {name:'Bibliothek',         emoji:'📚', color:'#8b1a2b'},
-  {name:'Zaubertrank-Kerker', emoji:'🧪', color:'#1f6f46'},
-  {name:'Astronomieturm',     emoji:'🔭', color:'#1e3a8a'},
-  {name:'Eulerei',            emoji:'🦉', color:'#0f6b73'},
+  {name:'Gryffindor', emoji:'🦁', color:'#852b35', motto:'Mut · Tapferkeit · Entschlossenheit'},
+  {name:'Slytherin', emoji:'🐍', color:'#235944', motto:'Ehrgeiz · List · Einfallsreichtum'},
+  {name:'Ravenclaw', emoji:'🦅', color:'#27486b', motto:'Weisheit · Neugier · Klugheit'},
+  {name:'Hufflepuff', emoji:'🦡', color:'#8a672c', motto:'Treue · Geduld · Fairness'},
 ];
 // Antwortfarben: Rubin, Saphir, Gold, Smaragd (+ Formen für farbenblinde Kinder)
 const OPT = [
@@ -565,31 +564,15 @@ function confetti(n=160){
 
 
 /* ------------------------------ Sound ------------------------------ */
-let AC = null, SOUND = localStorage.getItem('quizArena.sound') !== 'off';
-function tone(f, d=.12, type='triangle', vol=.12, delay=0){
-  if (!SOUND) return;
-  try{
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
-    o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .05);
-  }catch(e){}
-}
-function sound(n){
-  if (n==='tick') tone(880,.06,'square',.04);
-  if (n==='join'){ tone(660,.1); tone(990,.12,'triangle',.12,.08); }
-  if (n==='start'){ tone(440,.15,'sawtooth',.05); tone(660,.25,'sawtooth',.05,.15); }
-  if (n==='reveal') [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.09));
-  if (n==='end') [523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.15));
-}
+let SOUND = localStorage.getItem('quizArena.sound') !== 'off';
+function sound(name){ if(SOUND) MagicAudio.effect(name); }
 
 /* =====================================================================
    START / ROUTING
    ===================================================================== */
 function boot(){
 const params = new URLSearchParams(location.search);
-if (typeof Peer === 'undefined'){
+if (typeof Peer === 'undefined' && params.get('join') !== null){
   app.innerHTML = `<div class="screen center"><div class="card"><h2>😕 Keine Verbindung</h2>
   <p>Die Quiz-Bausteine konnten nicht geladen werden.<br>Bitte prüfe die Internetverbindung und lade die Seite neu.</p>
   <button class="btn" onclick="location.reload()">Neu laden</button></div></div>`;
@@ -621,7 +604,7 @@ function renderHome(){
     <main class="welcome-main">
       <div class="eyebrow"><span></span> WILLKOMMEN IN DER GROSSEN HALLE</div>
       <h1>Das große<br><em>Zauberquiz</em></h1>
-      <p class="welcome-copy">Ein Hut. Sechs Teams.<br>Und ein Abend voller kluger Köpfe.</p>
+      <p class="welcome-copy">Ein Hut. Vier Häuser.<br>Und ein Wettstreit um den Hauspokal.</p>
       <div class="welcome-rule" aria-hidden="true">✦</div>
       <p class="invitation">Der Sprechende Hut erwartet euch.<br>Nehmt Platz und stellt euer Wissen auf die Probe.</p>
       <div class="welcome-actions">
@@ -710,7 +693,7 @@ function askCode(){
    LEHRKRAFT / SMARTBOARD
    ===================================================================== */
 let H = null;           // Host-Zustand
-let SETUP = Object.assign({cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 5, random: true, teamMode: 'hat', mode: 'mixed'},
+let SETUP = Object.assign({playMode:'board', cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 8, random: true, teamMode: 'hat', mode: 'mixed'},
   JSON.parse(localStorage.getItem('quizArena.setup') || 'null') || {});
 
 function renderSetup(mode){
@@ -736,6 +719,7 @@ function renderSetup(mode){
       ${phCount && SETUP.cats.includes('fa') ? `<p class="warn">⚠️ In „Frau Albrecht“ stehen noch ${phCount} Platzhalter-Fragen. Bitte vorher unter <a href="#" onclick="renderEditor('fa');return false">✏️ Fragen bearbeiten</a> anpassen (richtige Antwort ankreuzen!).</p>` : ''}
     </div>
     <div class="card settings">
+      <label>Wo wird geantwortet?<select id="playMode"><option value="board" ${SETUP.playMode==='board'?'selected':''}>Direkt am Smartboard · vier Häuser</option><option value="devices" ${SETUP.playMode==='devices'?'selected':''}>Auf den iPads · Schüler treten bei</option></select></label>
       <label>${SETUP.mode === 'pick' ? 'Anzahl Runden (1 Frage pro Runde)' : 'Fragen pro Spiel (gesamt)'}<select id="total">${[10,15,20,25,30].map(n=>`<option value="${n}" ${n==SETUP.total?'selected':''}>${n} ${SETUP.mode === 'pick' ? 'Runden' : 'Fragen'}</option>`).join('')}</select></label>
       <label>Zeit pro Frage<select id="time">${[10,15,20,30,45,60].map(n=>`<option value="${n}" ${n==SETUP.time?'selected':''}>${n} Sekunden</option>`).join('')}</select></label>
       <label>Max. Personen pro Gruppe<select id="maxPer">${[3,4,5,6,7,8].map(n=>`<option ${n==SETUP.maxPer?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -750,6 +734,7 @@ function renderSetup(mode){
 }
 function readSetup(){
   if (!$('#total')) return;
+  SETUP.playMode = $('#playMode').value;
   SETUP.total = +$('#total').value; SETUP.time = +$('#time').value; SETUP.maxPer = +$('#maxPer').value; SETUP.random = $('#random').value==='1'; SETUP.teamMode = $('#teamMode').value;
   localStorage.setItem('quizArena.setup', JSON.stringify(SETUP));
 }
@@ -803,21 +788,38 @@ function createGame(){
   if (pick ? !Object.values(pool).some(l => l.length) : !questions.length){ toast('Keine gültigen Fragen ausgewählt'); return; }
   H = {code: makeCode(), settings: {...SETUP}, questions, pool, qi: -1, phase: 'lobby', players: {}, answers: {},
        picker: null, roundWinner: null, roundWins: TEAMS.map(() => 0), pickedBy: null};
+  if (SETUP.playMode === 'board'){
+    TEAMS.forEach((t,i) => {const cid='house-'+i; H.players[cid]={cid,name:t.name,team:i,score:0,streak:0,correct:0,last:null,connected:true};});
+    H.sorted=true;
+  }
   saveHost(); startHostPeer(); render();
 }
 function saveHost(){
   if (!H) return;
   const {code, settings, questions, pool, qi, phase, players, picker, roundWinner, roundWins, sorted, pickedBy} = H;
-  localStorage.setItem('quizArena.host', JSON.stringify({code, settings, questions, pool, qi, phase, players, picker, roundWinner, roundWins, sorted, pickedBy}));
+  localStorage.setItem('quizArena.host', JSON.stringify({houseVersion:2, code, settings, questions, pool, qi, phase, players, picker, roundWinner, roundWins, sorted, pickedBy}));
 }
 // Gesamtzahl Fragen/Runden dieses Spiels
 const totalQ = () => isPick() ? Math.min(H.settings.total, H.questions.length + poolLeft()) : H.questions.length;
-function loadHostState(){ try{ return JSON.parse(localStorage.getItem('quizArena.host') || 'null'); }catch(e){ return null; } }
+function loadHostState(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('quizArena.host') || 'null');
+    if(saved && saved.houseVersion!==2){
+      Object.values(saved.players||{}).forEach(p=>{if(p.team!=null)p.team=p.team%TEAMS.length;});
+      saved.roundWins=TEAMS.map((_,i)=>(saved.roundWins||[]).reduce((n,v,j)=>n+(j%TEAMS.length===i?v:0),0));
+      if(saved.picker!=null)saved.picker%=TEAMS.length;
+      if(saved.roundWinner!=null)saved.roundWinner%=TEAMS.length;
+      if(saved.pickedBy?.team!=null)saved.pickedBy.team%=TEAMS.length;
+      saved.settings.playMode='devices';saved.houseVersion=2;
+    }
+    return saved;
+  }catch(e){return null;}
+}
 function resumeHost(){
   if (!isTeacher()) return renderLogin();
   const s = loadHostState(); if (!s) return renderTeacher();
   H = {...s, answers: {}};
-  Object.values(H.players).forEach(p => p.connected = false);
+  Object.values(H.players).forEach(p => p.connected = H.settings.playMode === 'board');
   H.roundWins = H.roundWins || TEAMS.map(() => 0);
   // laufende Frage wird nach dem Neuladen wiederholt, bereits aufgelöste zählt
   if (H.phase === 'question' || H.phase === 'intro'){
@@ -833,7 +835,9 @@ function resumeHost(){
 /* ---------- Netzwerk (Host) ---------- */
 function startHostPeer(){
   if (H.peer){ try{ H.peer.destroy(); }catch(e){} }
+  if(H.settings.playMode!=='board' && typeof Peer==='undefined'){toast('iPad-Verbindung nicht verfügbar. Bitte Seite neu laden.');return;}
   H.conns = new Map(); H.pending = new Set(); H.online = false;
+  if(H.settings.playMode==='board'){H.online=true;return;}
   const peer = new Peer(PREFIX + H.code, {debug: 1});
   H.peer = peer;
   peer.on('open', () => { H.online = true; H.idRetries = 0; setNet(); });
@@ -905,11 +909,11 @@ function onHostData(conn, d){
     const cid = conn.cid, p = cid && H.players[cid];
     if (!p || H.phase !== 'question' || d.qi !== H.qi || H.answers[cid]) return;
     const q = H.questions[H.qi], ch = +d.choice;
-    if (!(ch >= 0 && ch < q.a.length)) return;
+    if (!Number.isInteger(ch) || ch < 0 || ch >= q.a.length || Date.now()-H.qStart>=H.limit) return;
     H.answers[cid] = {choice: ch, t: Date.now() - H.qStart};
     sendState(cid); refreshLive();
     const connected = Object.values(H.players).filter(x => x.connected);
-    if (connected.length && connected.every(x => H.answers[x.cid])) setTimeout(() => { if (H.phase === 'question') reveal(); }, 700);
+    if (connected.length && connected.every(x => H.answers[x.cid])) { const game=H, qi=H.qi; setTimeout(() => { if(H===game && H.phase==='question' && H.qi===qi) reveal(); }, 700); }
   }
   else if (d.t === 'pick'){
     // Kategorie-Wahl: nur ein Mitglied des wählenden Teams darf tippen – wer zuerst tippt, entscheidet
@@ -981,11 +985,13 @@ function goNext(){
   }
   // Gemischt: einfach die nächste Frage (Kategorie steht oben an der Frage)
   if (H.qi + 1 >= H.questions.length) return endGame();
-  H.qi++;
-  startQuestion();
+  H.qi++; H.pickedBy=null;
+  H.phase='intro';saveHost();render();broadcast();sound('start');
+  clearTimeout(H.introTimer);H.introTimer=setTimeout(()=>{if(H?.phase==='intro')startQuestion();},3200);
 }
 // Auslosung: Lauflicht über alle Teams, das auf einem zufälligen Team stehen bleibt
 function drawPicker(){
+  const game = H;
   const teams = TEAMS.map((_,i) => i).filter(i => Object.values(H.players).some(p => p.team === i));
   if (!teams.length){ H.picker = null; return; }
   const winIdx = Math.floor(Math.random() * teams.length);
@@ -993,13 +999,13 @@ function drawPicker(){
   H.drawing = true; render(); broadcast();
   let k = 0;
   const tick = () => {
-    if (!H || H.phase !== 'pick') return;
+    if (H !== game || H.phase !== 'pick') return;
     const t = TEAMS[teams[k % teams.length]], ban = $('#pickban');
     if (ban){ ban.style.setProperty('--c', t.color); ban.innerHTML = `🎲 ${t.emoji} <b>${esc(t.name)}</b> …`; }
-    tone(500 + (k % teams.length) * 60, .07, 'square', .04);
     k++;
     if (k < steps) H.drawTimer = setTimeout(tick, 70 + k * 14);
-    else setTimeout(() => {
+    else H.drawTimer = setTimeout(() => {
+      if (H !== game || H.phase !== 'pick') return;
       H.drawing = false; H.picker = teams[winIdx];
       saveHost(); render(); broadcast(); sound('reveal'); confetti(60);
     }, 700);
@@ -1017,6 +1023,7 @@ function hostPick(cat, by){
 }
 function startQuestion(){
   clearTimeout(H.introTimer);
+  H.hostCid = H.settings.playMode==='board' ? 'house-'+(H.picker ?? 0) : '';
   H.phase = 'question'; H.answers = {}; H.limit = H.settings.time * 1000; H.qStart = Date.now();
   saveHost(); render(); broadcast();
   clearInterval(H.timer); let lastSec = null;
@@ -1077,7 +1084,7 @@ function kick(cid){
 }
 function quitGame(){
   if (!confirm('Spiel wirklich beenden und zur Startseite?')) return;
-  clearInterval(H.timer); try{ H.peer.destroy(); }catch(e){}
+  clearInterval(H.timer);clearTimeout(H.introTimer);clearTimeout(H.drawTimer);clearTimeout(H.hatTimer);finishScene(false);$('#hatov')?.remove();try{ H.peer?.destroy(); }catch(e){}
   localStorage.removeItem('quizArena.host'); H = null; renderTeacher();
 }
 
@@ -1085,7 +1092,8 @@ function quitGame(){
 function render(){
   if (!H) return renderHome();
   ({lobby:renderLobby, intro:renderIntro, pick:renderPick, question:renderQuestion, reveal:renderReveal, board:renderBoard, end:renderEnd})[H.phase]();
-  if (H.phase !== 'lobby') addCorner();
+  addCorner();
+  MagicAudio.scene(H.phase);
 }
 function joinUrl(){ return location.origin + location.pathname + '?join=' + H.code; }
 const pchip = p => `<div class="pchip ${p.connected?'':'off'}" title="Antippen zum Entfernen" onclick="kick('${p.cid}')">${esc(p.name)}</div>`;
@@ -1110,7 +1118,7 @@ function lobbyButtons(){
 }
 
 /* ---------- Der Sprechende Hut ----------
-   Mischt alle Namen und verteilt sie reihum auf die 6 Räume → Gruppen unterscheiden sich
+   Mischt alle Namen und verteilt sie reihum auf die vier Häuser → Gruppen unterscheiden sich
    höchstens um 1 Person, und wer zusammen sitzt, entscheidet der Zufall. */
 const HAT_SVG = `<img class="hatsvg" src="assets/sorting-hat.png" alt="Der Sprechende Hut aus altem, gefaltetem Leder" width="1536" height="1024">`;
 const HAT_SAYS = ['Hmm … schwierig. Sehr schwierig …', 'Ich sehe viel Mut …', 'Oh, ein kluger Kopf!', 'Interessant … sehr interessant …',
@@ -1137,7 +1145,7 @@ function sortingHat(){
     $('#hsay').textContent = HAT_SAYS[Math.floor(Math.random() * HAT_SAYS.length)];
     $('#hprog').textContent = `${i} von ${plan.length}`;
     const hr = $('#hroom'); hr.style.visibility = 'hidden';
-    $('#hathat').classList.add('talk'); tone(220, .3, 'sawtooth', .04);
+    $('#hathat').classList.add('talk'); sound('hat');
     H.hatTimer = setTimeout(() => {
       if (!H || !H.sorting) return;
       if (H.players[p.cid]) p.team = room;                   // evtl. zwischendurch entfernt
@@ -1158,7 +1166,12 @@ function finishHat(){
   const ov = $('#hatov'); if (ov) ov.remove();
   saveHost(); refreshLive(); broadcast(); sound('reveal'); confetti(120);
 }
+function renderBoardLobby(){
+  app.innerHTML=`<div class="screen board-lobby center"><div class="eyebrow">HOGWARTS · DER HAUSPOKAL</div><h1>Vier Häuser. Ein Pokal.</h1><p class="sub">Wählt eure Häuser. Die Antworten werden direkt am Smartboard angeklickt.</p><div class="house-banner-grid">${TEAMS.map(t=>`<div class="house-banner" style="--c:${t.color}"><span class="house-animal">${t.emoji}</span><h2>${t.name}</h2><p>${t.motto}</p></div>`).join('')}</div><button id="primary" class="btn big" onclick="beginHouseCup()">Den Hauspokal eröffnen</button><p class="note">${totalQ()} Runden · ${H.settings.time} Sekunden pro Frage · keine iPads nötig</p></div>`;
+}
+function beginHouseCup(){cinematic('Der Hauspokal beginnt','Gryffindor · Slytherin · Ravenclaw · Hufflepuff','✦',goNext);}
 function renderLobby(){
+  if(H.settings.playMode==='board')return renderBoardLobby();
   const isFile = location.protocol === 'file:';
   app.innerHTML = `<div class="screen">
     <div class="topbar"><button class="btn ghost" onclick="quitGame()">Beenden</button><h2>📲 Mit dem iPad beitreten!</h2><span class="net" id="net"></span></div>
@@ -1187,41 +1200,53 @@ function renderLobby(){
   setNet();
 }
 function renderIntro(){
-  const cat = catById(H.questions[H.qi].cat), pb = H.pickedBy, t = pb && pb.team != null ? TEAMS[pb.team] : null;
-  app.innerHTML = `<div class="screen center">
-    <div class="banner2">Runde ${H.qi + 1} von ${totalQ()} · ${t ? `${t.emoji} ${esc(t.name)} hat gewählt:` : 'Gewählt wurde:'}</div>
-    <div class="introcard" style="--c:${cat.color}"><div class="intro">${cat.emoji}</div><h1>${cat.name}</h1></div>
-    <button id="primary" class="btn big" onclick="startQuestion()">Los geht's!</button>
-  </div>`;
+  const cat=catById(H.questions[H.qi].cat),t=H.pickedBy?.team!=null?TEAMS[H.pickedBy.team]:null;
+  app.innerHTML=`<div class="screen center round-cinematic" style="--c:${cat.color}"><div class="cinema-particles" aria-hidden="true"></div><p class="eyebrow">DIE NÄCHSTE PRÜFUNG · RUNDE ${H.qi+1}</p><div class="spell-ring" aria-hidden="true">${cat.emoji}</div><h1>${cat.name}</h1><p class="sub">${t?t.name+' hat gewählt.':'Die Halle wird still.'} Macht euch bereit.</p><button id="primary" class="btn ghost" onclick="startQuestion()">Weiter zur Frage</button><div class="scene-progress" aria-hidden="true"></div></div>`;
 }
 // Punktetabelle der Räume (gut lesbar für die letzte Reihe)
 function scoreTable(){
   const tr = teamRanking();
   if (!tr.length) return '<h2>📜 Punktetabelle</h2><p>Noch keine Teams.</p>';
-  return `<h2>📜 Punktetabelle</h2><table class="ptbl"><thead><tr><th>Platz</th><th>Raum</th><th class="num">Punkte</th>${isPick() ? '<th class="num">🏆</th>' : ''}</tr></thead>
+  return `<h2>📜 Punktetabelle</h2><table class="ptbl"><thead><tr><th>Platz</th><th>Haus</th><th class="num">Punkte</th>${isPick() ? '<th class="num">🏆</th>' : ''}</tr></thead>
     <tbody>${tr.map(t => `<tr style="--c:${t.color}" class="${isPick() && H.picker === t.id && H.phase === 'pick' && !H.drawing ? 'on' : ''}">
       <td class="rk">${medal(t.rank)}</td><td><span class="tsw">${t.emoji}</span>${esc(t.name)}</td><td class="num">${t.avg}</td>${isPick() ? `<td class="num">${H.roundWins[t.id] || 0}</td>` : ''}</tr>`).join('')}</tbody></table>
     <p class="tnote">Punkte = Durchschnitt pro Person${isPick() ? ' · 🏆 = gewonnene Runden' : ''}</p>`;
 }
 // Kategorie-Wahl: große Kategorie-Felder + Punktetabelle
 function renderPick(){
-  const t = H.picker != null ? TEAMS[H.picker] : null;
-  app.innerHTML = `<div class="screen pk">
-    <div class="pkhead"><span class="qnum">🎯 Runde ${H.questions.length + 1} / ${totalQ()}</span>
-    <div class="pickban" id="pickban" style="--c:${t && !H.drawing ? t.color : '#4c1d95'}">${H.drawing ? '🎲 Wer darf wählen? Es wird ausgelost …'
-      : t ? `${t.emoji} <b>${esc(t.name)}</b> wählt die Kategorie!` : '🎲 Die Lehrkraft wählt die Kategorie'}</div></div>
-    <div class="pickwrap">
-      <div class="pickgrid">${CATS.filter(c => H.pool[c.id]).map(c => { const n = H.pool[c.id].length;
-        return `<button class="picktile" style="--c:${c.color}" ${n && !H.drawing ? '' : 'disabled'} onclick="hostPick('${c.id}','Lehrkraft')"><span class="em">${c.emoji}</span><b>${c.name.replace('Allgemeinwissen','Allgemein&shy;wissen')}</b><small>${n ? n + ' Fragen übrig' : 'leer'}</small></button>`; }).join('')}</div>
-      <div class="card">${scoreTable()}</div>
-    </div>
+  const t=H.picker!=null?TEAMS[H.picker]:null;
+  app.innerHTML=`<div class="screen pk jeopardy-screen">
+    <div class="pkhead"><span class="qnum">Runde ${H.questions.length+1} / ${totalQ()}</span><div class="pickban" id="pickban" style="--c:${t?.color||'#39413d'}">${H.drawing?'Der Hut wählt ein Haus …':t?`${t.emoji} <b>${t.name}</b> wählt die Kategorie`:'Wählt eure nächste Herausforderung'}</div></div>
+    <div class="pickgrid full-board" style="--categories:${CATS.filter(c=>H.pool[c.id]).length}">${CATS.filter(c=>H.pool[c.id]).map(c=>{const n=H.pool[c.id].length;return `<button class="picktile" style="--c:${c.color}" ${n&&!H.drawing?'':'disabled'} onclick="hostPick('${c.id}','Smartboard')"><span class="em">${c.emoji}</span><b>${c.name.replace('Allgemeinwissen','Allgemein&shy;wissen')}</b><span class="category-rule"></span><small>${n?n+' Fragen im Buch':'Alle Fragen gelöst'}</small><span class="category-action">${n?'Kategorie öffnen':'Abgeschlossen'}</span></button>`;}).join('')}</div>
+    <div class="house-scores">${TEAMS.map((h,i)=>{const rank=teamRanking().find(r=>r.id===i);return `<div style="--c:${h.color}"><span>${h.emoji} ${h.name}</span><strong>${rank?.avg||0}</strong></div>`;}).join('')}</div>
   </div>`;
+}
+function chooseHostPlayer(cid){
+  if(!H || H.phase!=='question' || !H.players[cid])return;
+  H.hostCid=cid;render();
+}
+function hostAnswer(choice){
+  if(!H || H.phase!=='question')return;
+  const p=H.players[H.hostCid];
+  if(!p){toast('Bitte zuerst ein Haus oder einen Spielernamen wählen.');return;}
+  if(H.answers[p.cid]){toast('Diese Antwort ist bereits gespeichert.');return;}
+  if(Date.now()-H.qStart>=H.limit){reveal();return;}
+  onHostData({cid:p.cid,send:()=>{}},{t:'answer',qi:H.qi,choice});
+  sound('select');render();
+}
+function hostAnswerControls(){
+  const board=H.settings.playMode==='board';
+  if(board)return '<div class="house-answer-bar"><span>Antwort für:</span>'+TEAMS.map((t,i)=>{
+    const cid='house-'+i,done=!!H.answers[cid];
+    return `<button class="house-choice ${H.hostCid===cid?'active':''}" style="--c:${t.color}" aria-pressed="${H.hostCid===cid}" onclick="chooseHostPlayer('${cid}')">${t.emoji} ${t.name}${done?' ✓':''}</button>`;
+  }).join('')+'</div>';
+  return `<label class="host-answer-control">Antwort am Smartboard für <select onchange="chooseHostPlayer(this.value)" aria-label="Spieler für Smartboard-Antwort"><option value="">Spieler auswählen …</option>${Object.values(H.players).map(p=>`<option value="${esc(p.cid)}" ${H.hostCid===p.cid?'selected':''}>${esc(p.name)}${H.answers[p.cid]?' · beantwortet':''}</option>`).join('')}</select><span>Oder direkt auf dem iPad antworten.</span></label>`;
 }
 function optTiles(q, reveal){
   const counts = q.a.map(() => 0);
   if (reveal) Object.values(H.answers).forEach(a => counts[a.choice]++);
-  return `<div class="opts">${q.a.map((t,i) => `<div class="opt ${reveal ? (i===q.c ? 'right' : 'wrong') : ''}" style="--c:${OPT[i].c}">
-     <span class="sh">${OPT[i].s}</span><span>${esc(t)}</span>${reveal ? `<span class="cnt">${i===q.c?'✔ ':''}${counts[i]}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="opts">${q.a.map((t,i) => `<button type="button" ${reveal?'disabled':''} onclick="hostAnswer(${i})" aria-pressed="${!reveal && H.answers[H.hostCid]?.choice===i}" class="opt ${!reveal && H.answers[H.hostCid]?.choice===i?'selected':''} ${reveal ? (i===q.c ? 'right' : 'wrong') : ''}" style="--c:${OPT[i].c}">
+     <span class="sh">${OPT[i].s}</span><span>${esc(t)}</span>${reveal ? `<span class="cnt">${i===q.c?'✔ ':''}${counts[i]}</span>` : ''}</button>`).join('')}</div>`;
 }
 function qHeader(q){
   const cat = catById(q.cat);
@@ -1232,7 +1257,7 @@ function qHeader(q){
 }
 function renderQuestion(){
   const q = H.questions[H.qi];
-  app.innerHTML = `<div class="screen">${qHeader(q)}${optTiles(q, false)}
+  app.innerHTML = `<div class="screen question-screen">${qHeader(q)}${hostAnswerControls()}${optTiles(q, false)}
     <div class="qbottom"><span class="answered" id="answered"></span><div class="tdots" id="tdots"></div>
     <button id="primary" class="btn orange" onclick="reveal()">Auflösen</button></div></div>`;
   updateAnswered();
@@ -1304,18 +1329,23 @@ function renderEnd(){
       <button class="btn purple" onclick="quitGame()">Neues Spiel</button></div>
   </div>`;
 }
+let sceneTimer=null;
+function cinematic(title,subtitle,symbol,done){
+  finishScene(false);const scene=document.createElement('div');scene.id='cinematic';scene.className='cinematic-overlay';
+  scene.innerHTML=`<div class="cinema-particles" aria-hidden="true"></div><div class="spell-ring" aria-hidden="true">${symbol}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p><button class="btn ghost" onclick="finishScene()">Weiter</button><div class="scene-progress" aria-hidden="true"></div>`;
+  document.body.append(scene);scene._done=done;scene.querySelector('button').focus();sound('start');
+  sceneTimer=setTimeout(finishScene,3200);
+}
+function finishScene(run=true){clearTimeout(sceneTimer);const scene=$('#cinematic');if(!scene)return;const done=scene._done;scene.remove();if(run)done?.();}
 function addCorner(){
-  const c = document.createElement('div'); c.className = 'corner';
-  c.innerHTML = `<span class="cc">📲 Code: <b>${H.code}</b></span>
-    <button onclick="toggleSound(this)">${SOUND ? '' : ''}</button>
-    <button onclick="toggleFS()" title="Vollbild">⛶</button>
-    <button onclick="quitGame()" title="Spiel beenden"></button>`;
+  const c=document.createElement('div');c.className='corner';
+  c.innerHTML=`<span class="cc">${H.settings.playMode==='board'?'Hauspokal · Smartboard':'Spiel-Code: <b>'+H.code+'</b>'}</span><button onclick="toggleFS()" title="Vollbild" aria-label="Vollbild umschalten">⛶ Vollbild</button><button onclick="quitGame()">Spiel beenden</button>`;
   app.firstElementChild.appendChild(c);
 }
-function toggleSound(b){ SOUND = !SOUND; localStorage.setItem('quizArena.sound', SOUND ? 'on' : 'off'); b.textContent = SOUND ? '🔊' : '🔇'; }
+function toggleSound(){SOUND=!SOUND;localStorage.setItem('quizArena.sound',SOUND?'on':'off');MagicAudio.setEnabled(SOUND);}
 function toggleFS(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
 document.addEventListener('keydown', e => {
-  if (!H || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (!H || $('#cinematic') || ['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement.tagName)) return;
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight'){ const b = $('#primary'); if (b && !b.disabled){ e.preventDefault(); b.click(); } }
 });
 
@@ -1348,7 +1378,7 @@ function edCard(q, i){
   return `<div class="qcard" data-i="${i}">
     <div class="qhead"><b>Frage ${i + 1}</b>${isPH(q) ? '<span class="badge">Platzhalter – bitte anpassen</span>' : ''}
       ${!validQ(q) ? '<span class="badge" style="background:#fecaca">unvollständig</span>' : ''}
-      <button class="x" onclick="edDel(${i})" title="Löschen"></button></div>
+      <button class="x" onclick="edDel(${i})" title="Löschen" aria-label="Frage ${i+1} löschen">Löschen</button></div>
     <textarea class="eq" rows="2" placeholder="Frage …">${esc(q.q)}</textarea>
     <div class="eans">${[0,1,2,3].map(j => `<label class="ea" style="--c:${OPT[j].c}">
       <input type="radio" name="c${i}" value="${j}" ${q.c===j?'checked':''} title="richtige Antwort">
@@ -1504,7 +1534,7 @@ function sRender(mode){
       </div>
       ${S.hello && S.hello.mode === 'hat'
         ? `<div class="card" style="text-align:center"><div style="width:140px;margin:0 auto">${HAT_SVG}</div>
-           <h2>Der Sprechende Hut teilt dich gleich einem Raum zu!</h2><p>Trag nur deinen Namen ein – die Teams werden fair gemischt.</p></div>`
+           <h2>Der Sprechende Hut teilt dich gleich einem Haus zu!</h2><p>Trag nur deinen Namen ein – die Teams werden fair gemischt.</p></div>`
         : `<div class="card"><h2>2. Deine Gruppe</h2><div class="s-teams" id="steams">${sTeamButtons()}</div></div>`}
       ${S.error ? `<div class="warn">⚠️ ${esc(S.error)}</div>` : ''}
       <button class="btn big" onclick="sSubmit()">Mitspielen!</button>
@@ -1519,7 +1549,7 @@ function sRender(mode){
       <div class="${t ? '' : 'talk'}" style="width:170px;margin:0 auto">${HAT_SVG}</div>
       ${t ? `<h2>Der Sprechende Hut hat entschieden:</h2>
              <div class="hroom" style="--c:${t.color};display:inline-block;margin:10px 0">${t.emoji} ${t.name.toUpperCase()}!</div>
-             <p style="font-size:1.2rem">Willkommen in deinem Raum! Schau auf das Smartboard 👀</p>`
+             <p style="font-size:1.2rem">Willkommen in deinem Haus! Schau auf das Smartboard 👀</p>`
           : `<h2>${d.sorting ? 'Der Hut überlegt …' : 'Du bist dabei!'}</h2>
              <p style="font-size:1.2rem">${d.sorting ? 'Gleich bist du dran – schau aufs Smartboard!' : 'Sobald alle da sind, verteilt der Sprechende Hut die Teams.'}</p>`}
     </div></div>`;

@@ -7,26 +7,40 @@ window.MagicAudio = (() => {
   function track(id,file,loop){const a=document.createElement('audio');a.id=id;a.src='assets/audio/'+file;a.loop=loop;a.preload='metadata';a.hidden=true;document.body.append(a);return a;}
   function status(){const b=document.querySelector('#audio-toggle');if(b){b.textContent=enabled?'Atmosphäre an':'Atmosphäre aus';b.setAttribute('aria-pressed',String(enabled));}}
   function play(a){return a.play().catch(()=>{document.querySelector('#audio-message').textContent='Ton konnte nicht starten. Atmosphäre erneut einschalten.';});}
-  function targets(){const quiet=phase==='question'?.32:1;return [volume*.32*quiet,volume*.2*quiet];}
+  function targets(){const quiet=phase==='question'?.32:['reveal','board'].includes(phase)?.55:1;return [volume*.32*quiet,volume*.2*quiet];}
   function blend(){
     clearInterval(fadeTimer);if(!unlocked||!enabled)return;
     const list=[tracks.hall,tracks.fire],goal=targets();list.forEach(a=>{if(a.paused)play(a);});
     let step=0;const start=list.map(a=>a.volume);
     fadeTimer=setInterval(()=>{step++;list.forEach((a,i)=>a.volume=start[i]+(goal[i]-start[i])*Math.min(1,step/20));if(step>=20)clearInterval(fadeTimer);},60);
   }
-  function unlock(){if(unlocked||!enabled||new URLSearchParams(location.search).has('join'))return;unlocked=true;blend();}
+  // iPads der Kinder: keine Atmosphäre, keine Effekte, kein Klang-Menü (nur der Punkte-Zauber, siehe index.html)
+  function isStudent(){return new URLSearchParams(location.search).has('join')||document.body.classList.contains('student');}
+  function unlock(){if(unlocked||!enabled||isStudent())return;unlocked=true;blend();}
   function setEnabled(value){enabled=value;localStorage.setItem('quizArena.sound',value?'on':'off');status();
     if(!value){clearInterval(fadeTimer);Object.values(tracks).forEach(a=>a.pause());voices.forEach(a=>a.pause());voices.clear();}
     else {unlocked=true;blend();}
   }
-  function effect(name){
-    if(!enabled || name==='tick' || new URLSearchParams(location.search).has('join'))return;
+  // Jedes Ereignis hat einen eigenen Klang (alle Dateien CC0/CC BY, siehe sound-credits.html)
+  const FX={
+    start:['wand-spell.mp3',.6], question:['magic-shimmer.mp3',.35], select:['magic-shimmer.mp3',.25],
+    join:['fx/beitritt.mp3',.55], hat:['fx/hut.mp3',.9], sorted:['fx/zauber-lang.mp3',1],
+    reveal:['fx/aufloesen.mp3',.85], winner:['fx/gewinner.mp3',.95], fanfare:['fx/fanfare.mp3',.95],
+    draw:['fx/los.mp3',.5], drawn:['fx/runde.mp3',.85], tick:['fx/tick.mp3',.55]
+  };
+  const lastPlay={};
+  function fx(name){
+    const d=FX[name];if(!d)return;
     unlock();if(!unlocked)return;
-    const now=Date.now();if(now-lastEffect<300)return;lastEffect=now;
-    const spell=['start','hat'].includes(name),a=new Audio('assets/audio/'+(spell?'wand-spell.mp3':'magic-shimmer.mp3'));
-    a.volume=volume*(name==='join'||name==='select'?.3:spell?.6:.5);
-    if(voices.size>=3){const old=voices.values().next().value;old.pause();voices.delete(old);}
+    const now=Date.now();if(now-(lastPlay[name]||0)<90)return;lastPlay[name]=now;lastEffect=now;
+    const a=new Audio('assets/audio/'+d[0]);a.volume=Math.min(1,volume*d[1]*1.6);
+    if(voices.size>=5){const old=voices.values().next().value;old.pause();voices.delete(old);}
     voices.add(a);a.onended=()=>voices.delete(a);a.onerror=()=>voices.delete(a);play(a);
+  }
+  function effect(name){
+    if(!enabled||isStudent())return;
+    if(name==='end'){fx('fanfare');setTimeout(()=>fx('winner'),700);setTimeout(()=>fx('sorted'),1600);return;}
+    fx(name);
   }
   document.addEventListener('DOMContentLoaded',()=>{
     tracks.hall=track('hall-audio','hall-ambience.mp3',true);tracks.fire=track('fire-audio','fireplace.mp3',true);

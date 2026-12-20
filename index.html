@@ -368,7 +368,7 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 @media(max-width:700px){.pickgrid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="cinematic.css?v=3">
+<link rel="stylesheet" href="cinematic.css?v=4">
 <link rel="preload" as="image" href="assets/great-hall.png">
 <meta name="theme-color" content="#0b1013">
 </head>
@@ -378,7 +378,7 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 <div id="toast"></div>
 <noscript><div class="screen center"><h1>Bitte JavaScript aktivieren.</h1></div></noscript>
 
-<script src="atmosphere.js"></script>
+<script src="atmosphere.js?v=3"></script>
 <script>
 /* =========================================================================
    QUIZ-ARENA · Klasse 6 · Don Bosco Gymnasium Essen
@@ -696,7 +696,7 @@ function askCode(){
    LEHRKRAFT / SMARTBOARD
    ===================================================================== */
 let H = null;           // Host-Zustand
-let SETUP = Object.assign({playMode:'board', cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 8, random: true, teamMode: 'hat', mode: 'mixed'},
+let SETUP = Object.assign({playMode:'board', cats: CATS.map(c=>c.id), total: 20, time: 20, maxPer: 8, random: true, teamMode: 'hat', mode: 'mixed', auto: true, revealSec: 8},
   JSON.parse(localStorage.getItem('quizArena.setup') || 'null') || {});
 
 function renderSetup(mode){
@@ -727,6 +727,8 @@ function renderSetup(mode){
       <label>Zeit pro Frage<select id="time">${[10,15,20,30,45,60].map(n=>`<option value="${n}" ${n==SETUP.time?'selected':''}>${n} Sekunden</option>`).join('')}</select></label>
       <label>Max. Personen pro Gruppe<select id="maxPer">${[3,4,5,6,7,8].map(n=>`<option ${n==SETUP.maxPer?'selected':''}>${n}</option>`).join('')}</select></label>
       <label>Gruppen bilden<select id="teamMode"><option value="hat" ${SETUP.teamMode==='hat'?'selected':''}>🎩 Der Sprechende Hut mischt (fair &amp; zufällig)</option><option value="choose" ${SETUP.teamMode!=='hat'?'selected':''}>Kinder wählen selbst</option></select></label>
+      <label>Ablauf<select id="auto"><option value="1" ${SETUP.auto!==false?'selected':''}>Automatisch – läuft von selbst</option><option value="0" ${SETUP.auto===false?'selected':''}>Per Klick weiter</option></select></label>
+      <label>Lösung anzeigen<select id="revealSec">${[5,6,8,10,12,15].map(n=>`<option value="${n}" ${n==SETUP.revealSec?'selected':''}>${n} Sekunden</option>`).join('')}</select></label>
       <label>Auswahl<select id="random"><option value="1" ${SETUP.random?'selected':''}>zufällig aus dem Pool ziehen</option><option value="0" ${!SETUP.random?'selected':''}>der Reihe nach wie im Editor</option></select></label>
     </div>
     <div class="row"><span class="note">${SETUP.mode === 'pick'
@@ -737,7 +739,7 @@ function renderSetup(mode){
 }
 function readSetup(){
   if (!$('#total')) return;
-  SETUP.playMode = $('#playMode').value;
+  SETUP.playMode = $('#playMode').value; SETUP.auto = $('#auto').value === '1'; SETUP.revealSec = +$('#revealSec').value;
   SETUP.total = +$('#total').value; SETUP.time = +$('#time').value; SETUP.maxPer = +$('#maxPer').value; SETUP.random = $('#random').value==='1'; SETUP.teamMode = $('#teamMode').value;
   localStorage.setItem('quizArena.setup', JSON.stringify(SETUP));
 }
@@ -976,14 +978,80 @@ function refreshLive(){
   if (H.phase === 'question') updateAnswered();
 }
 
+/* ---------- Automatischer Ablauf ----------
+   Nach dem Start läuft alles von selbst: Frage → Auflösung → (Zwischenstand) → nächste Frage → … → Siegerehrung.
+   Der Countdown steht im Haupt-Knopf („Nächste Frage 7“), daneben „Pause“. Klick auf den Knopf = sofort weiter. */
+const isAuto = () => H && H.settings.auto !== false;
+function autoClear(){ if (!H) return; clearTimeout(H.autoT); H.autoFn = null; H.autoEnd = 0; autoPill(); }
+function autoAfter(sec, fn, label){
+  autoClear();
+  if (!isAuto()) return;
+  H.autoFn = fn; H.autoLabel = label; H.autoTotal = sec * 1000; H.autoLeft = sec * 1000; H.autoEnd = Date.now() + sec * 1000;
+  autoLoop();
+}
+function autoLoop(){
+  if (!H) return;
+  clearTimeout(H.autoT);
+  if (!H.autoFn) return autoPill();
+  if (H.paused || $('#cinematic')){ H.autoEnd = Date.now() + H.autoLeft; autoPill(); H.autoT = setTimeout(autoLoop, 250); return; }
+  H.autoLeft = Math.max(0, H.autoEnd - Date.now());
+  autoPill();
+  if (H.autoLeft <= 0){ const fn = H.autoFn; H.autoFn = null; autoPill(); fn(); return; }
+  H.autoT = setTimeout(autoLoop, 200);
+}
+function autoTogglePause(){ if (!H) return; H.paused = !H.paused; if (!H.paused) H.autoEnd = Date.now() + (H.autoLeft || 0); autoLoop(); }
+function autoSkip(){ if (H && H.autoFn){ const fn = H.autoFn; autoClear(); fn(); } }
+function autoPill(){
+  let p = $('#autopill');
+  const prim = $('#primary');
+  if (!H || !H.autoFn){
+    if (p) p.remove();
+    if (prim){ prim.style.removeProperty('--ap'); prim.classList.remove('autobtn'); prim.querySelector('.acd')?.remove(); }
+    $('#autopause')?.remove();
+    return;
+  }
+  const left = H.autoLeft ?? H.autoTotal, sec = Math.ceil(left / 1000);
+  if (prim){
+    if (p) p.remove();
+    prim.classList.add('autobtn'); prim.style.setProperty('--ap', (100 - left / H.autoTotal * 100) + '%');
+    let c = prim.querySelector('.acd'); if (!c){ c = document.createElement('span'); c.className = 'acd'; prim.appendChild(c); }
+    c.textContent = H.paused ? '⏸' : sec;
+    let pb = $('#autopause');
+    if (!pb){ pb = document.createElement('button'); pb.id = 'autopause'; pb.type = 'button'; pb.className = 'btn ghost'; pb.onclick = autoTogglePause; prim.parentNode.insertBefore(pb, prim); }
+    pb.textContent = H.paused ? '▶ Weiter' : '⏸ Pause';
+    return;
+  }
+  // Seiten ohne Haupt-Knopf (Kategorie-Wahl): kleine Leiste unten in der Mitte
+  if (!p){ p = document.createElement('div'); p.id = 'autopill'; document.body.appendChild(p); }
+  p.innerHTML = `<i style="width:${100 - left / H.autoTotal * 100}%"></i>
+    <button type="button" onclick="autoTogglePause()">${H.paused ? '▶ Weiter' : '⏸ Pause'}</button>
+    <span>${H.paused ? 'Pausiert – ' : ''}${esc(H.autoLabel || 'Weiter')} in <b>${sec}</b> s</span>
+    <button type="button" onclick="autoSkip()" title="Sofort weiter">⏭</button>`;
+}
+// Wie geht es nach einer Auflösung weiter?
+const boardDue = () => !isPick() && (H.qi + 1) % 5 === 0;   // Gemischt: alle 5 Fragen Zwischenstand
+function afterReveal(){
+  if (H.qi + 1 >= totalQ() || boardDue()) return showBoard();
+  goNext();
+}
+// Wählt das Team nicht innerhalb von 25 s, entscheidet der Zufall
+function pickTimeout(){
+  autoAfter(25, () => {
+    if (!H || H.phase !== 'pick' || H.drawing) return;
+    const open = CATS.filter(c => H.pool[c.id] && H.pool[c.id].length);
+    if (open.length) hostPick(open[Math.floor(Math.random() * open.length)].id, 'Zufall');
+  }, 'Zufalls-Kategorie');
+}
+
 /* ---------- Spielablauf ---------- */
 function goNext(){
+  autoClear();
   if (isPick()){
     // Kategorie-Wahl: Gewinner-Team der letzten Runde wählt – gibt es keins (1. Runde / niemand richtig), wird ausgelost
     if (H.questions.length >= totalQ()) return endGame();
     H.phase = 'pick'; H.picker = H.roundWinner ?? null;
     saveHost(); render(); broadcast();
-    if (H.picker == null) drawPicker();
+    if (H.picker == null) drawPicker(); else pickTimeout();
     return;
   }
   // Gemischt: einfach die nächste Frage (Kategorie steht oben an der Frage)
@@ -1005,18 +1073,20 @@ function drawPicker(){
     if (H !== game || H.phase !== 'pick') return;
     const t = TEAMS[teams[k % teams.length]], ban = $('#pickban');
     if (ban){ ban.style.setProperty('--c', t.color); ban.innerHTML = `🎲 ${t.emoji} <b>${esc(t.name)}</b> …`; }
-    k++;
+    sound('draw'); k++;
     if (k < steps) H.drawTimer = setTimeout(tick, 70 + k * 14);
     else H.drawTimer = setTimeout(() => {
       if (H !== game || H.phase !== 'pick') return;
       H.drawing = false; H.picker = teams[winIdx];
-      saveHost(); render(); broadcast(); sound('reveal'); confetti(60);
+      saveHost(); render(); broadcast(); sound('drawn'); confetti(60);
+      pickTimeout();
     }, 700);
   };
   tick();
 }
 function hostPick(cat, by){
   if (!isPick() || H.phase !== 'pick' || H.drawing || !H.pool[cat] || !H.pool[cat].length) return;
+  autoClear();
   const q = H.pool[cat].shift();
   H.questions.push(q); H.qi = H.questions.length - 1;
   H.pickedBy = {team: H.picker, name: by};
@@ -1025,10 +1095,11 @@ function hostPick(cat, by){
   H.introTimer = setTimeout(() => { if (H && H.phase === 'intro') startQuestion(); }, 4000);
 }
 function startQuestion(){
+  autoClear();
   clearTimeout(H.introTimer);
   H.hostCid = H.settings.playMode==='board' ? 'house-'+(H.picker ?? 0) : '';
   H.phase = 'question'; H.answers = {}; H.limit = H.settings.time * 1000; H.qStart = Date.now();
-  saveHost(); render(); broadcast();
+  saveHost(); render(); broadcast(); sound('question');
   clearInterval(H.timer); let lastSec = null;
   H.timer = setInterval(() => {
     const rem = Math.max(0, H.limit - (Date.now() - H.qStart)), sec = Math.ceil(rem / 1000);
@@ -1075,9 +1146,18 @@ function reveal(){
     if (win != null) H.roundWins[win] = (H.roundWins[win] || 0) + 1;
   }
   H.phase = 'reveal'; saveHost(); render(); broadcast(); sound('reveal');
+  if (isPick() && H.roundWinner != null) setTimeout(() => { if (H && H.phase === 'reveal') sound('winner'); }, 1100);
+  const last = H.qi + 1 >= totalQ();
+  autoAfter(H.settings.revealSec || 8, afterReveal, last ? 'Endstand' : boardDue() ? 'Zwischenstand' : isPick() ? 'Kategorie-Wahl' : 'Nächste Frage');
 }
-function showBoard(){ H.phase = 'board'; saveHost(); render(); broadcast(); }
-function endGame(){ clearInterval(H.timer); H.phase = 'end'; saveHost(); render(); broadcast(); sound('end'); confetti(220); }
+function showBoard(manual){
+  autoClear();
+  H.phase = 'board'; saveHost(); render(); broadcast();
+  const last = H.qi + 1 >= totalQ();
+  if (manual === true && last) return;            // Rangliste nach der Siegerehrung: nicht erneut ablaufen
+  autoAfter(last ? 12 : 10, last ? endGame : goNext, last ? 'Siegerehrung' : isPick() ? 'Kategorie-Wahl' : 'Nächste Frage');
+}
+function endGame(){ autoClear(); clearInterval(H.timer); H.phase = 'end'; saveHost(); render(); broadcast(); sound('end'); confetti(220); }
 function kick(cid){
   const p = H.players[cid]; if (!p) return;
   if (!confirm(`„${p.name}“ aus dem Spiel entfernen?`)) return;
@@ -1087,12 +1167,13 @@ function kick(cid){
 }
 function quitGame(){
   if (!confirm('Spiel wirklich beenden und zur Startseite?')) return;
-  clearInterval(H.timer);clearTimeout(H.introTimer);clearTimeout(H.drawTimer);clearTimeout(H.hatTimer);finishScene(false);$('#hatov')?.remove();try{ H.peer?.destroy(); }catch(e){}
-  localStorage.removeItem('quizArena.host'); H = null; renderTeacher();
+  autoClear();clearInterval(H.timer);clearTimeout(H.introTimer);clearTimeout(H.drawTimer);clearTimeout(H.hatTimer);finishScene(false);$('#hatov')?.remove();try{ H.peer?.destroy(); }catch(e){}
+  localStorage.removeItem('quizArena.host'); H = null; autoPill(); document.body.classList.remove('ingame'); renderTeacher();
 }
 
 /* ---------- Host-Bildschirme ---------- */
 function render(){
+  document.body.classList.toggle('ingame', !!H);
   if (!H) return renderHome();
   ({lobby:renderLobby, intro:renderIntro, pick:renderPick, question:renderQuestion, reveal:renderReveal, board:renderBoard, end:renderEnd})[H.phase]();
   addCorner();
@@ -1167,7 +1248,7 @@ function finishHat(){
   Object.values(H.players).forEach(p => { if (p.team == null) p.team = smallestTeam(); });
   H.sorting = false; H.sorted = true;
   const ov = $('#hatov'); if (ov) ov.remove();
-  saveHost(); refreshLive(); broadcast(); sound('reveal'); confetti(120);
+  saveHost(); refreshLive(); broadcast(); sound('sorted'); confetti(120);
 }
 function renderBoardLobby(){
   app.innerHTML=`<div class="screen board-lobby center"><div class="eyebrow">HOGWARTS · DER HAUSPOKAL</div><h1>Vier Häuser. Ein Pokal.</h1><p class="sub">Wählt eure Häuser. Die Antworten werden direkt am Smartboard angeklickt.</p><div class="house-banner-grid">${TEAMS.map(t=>`<div class="house-banner" style="--c:${t.color}"><span class="house-animal">${t.emoji}</span><h2>${t.name}</h2><p>${t.motto}</p></div>`).join('')}</div><button id="primary" class="btn big" onclick="beginHouseCup()">Den Hauspokal eröffnen</button><p class="note">${totalQ()} Runden · ${H.settings.time} Sekunden pro Frage · keine iPads nötig</p></div>`;
@@ -1290,7 +1371,9 @@ function renderReveal(){
       : `<div class="pickban" style="--c:#475569">Keiner hat gepunktet${last ? '.' : ' – nächste Wahl wird ausgelost 🎲'}</div>`) : ''}
     <div class="row"><span class="grow"></span>
       ${last ? `<button id="primary" class="btn big pink" onclick="showBoard()">Endstand</button>`
-             : `<button class="btn purple" onclick="showBoard()">Zwischenstand</button><button id="primary" class="btn big" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ' : 'Nächste Frage '}</button>`}
+             : boardDue()
+               ? `<button id="primary" class="btn big purple" onclick="showBoard()">Zwischenstand</button>`
+               : `${isAuto() ? '' : '<button class="btn purple" onclick="showBoard()">Zwischenstand</button>'}<button id="primary" class="btn big" onclick="goNext()">${isPick() ? 'Zur Kategorie-Wahl ' : 'Nächste Frage '}</button>`}
     </div></div>`;
   if (right.length && right.length === ps.length) confetti(80);
 }
@@ -1328,7 +1411,7 @@ function renderEnd(){
     <div class="podium">${order.map((t,i) => t ? `<div class="pod"><div class="em">${t.emoji}</div><div class="nm">${t.name}<br>${t.avg} Ø</div>
       <div class="blk" style="--c:${t.color};height:${hts[i]};animation-delay:${[.6,1.2,0][i]}s">${medal(t.rank)}</div></div>` : '').join('')}</div>
     <div class="card" style="width:min(700px,100%);text-align:left"><h2>⭐ Beste Einzelspieler/innen</h2>${playerList(5)}</div>
-    <div class="row"><button class="btn ghost" onclick="showBoard()">Rangliste</button>
+    <div class="row"><button class="btn ghost" onclick="showBoard(true)">Rangliste</button>
       <button class="btn purple" onclick="quitGame()">Neues Spiel</button></div>
   </div>`;
 }
@@ -1342,7 +1425,7 @@ function cinematic(title,subtitle,symbol,done){
 function finishScene(run=true){clearTimeout(sceneTimer);const scene=$('#cinematic');if(!scene)return;const done=scene._done;scene.remove();if(run)done?.();}
 function addCorner(){
   const c=document.createElement('div');c.className='corner';
-  c.innerHTML=`<span class="cc">${H.settings.playMode==='board'?'Hauspokal · Smartboard':'Spiel-Code: <b>'+H.code+'</b>'}</span><button onclick="toggleFS()" title="Vollbild" aria-label="Vollbild umschalten">⛶ Vollbild</button><button onclick="quitGame()">Spiel beenden</button>`;
+  c.innerHTML=`<span class="cc">${H.settings.playMode==='board'?'Hauspokal':'Spiel-Code: <b>'+H.code+'</b>'}</span><button onclick="toggleSound();this.textContent=SOUND?'🔊':'🔇'" title="Ton am Smartboard an/aus" aria-label="Ton an/aus">${SOUND?'🔊':'🔇'}</button><button onclick="toggleFS()" title="Vollbild" aria-label="Vollbild umschalten">⛶</button><button onclick="quitGame()" title="Spiel beenden" aria-label="Spiel beenden">✕</button>`;
   app.firstElementChild.appendChild(c);
 }
 function toggleSound(){SOUND=!SOUND;localStorage.setItem('quizArena.sound',SOUND?'on':'off');MagicAudio.setEnabled(SOUND);}
@@ -1433,6 +1516,7 @@ function edImport(){
 const S = {code:'', cid:'', name:'', team:null, state:null, hello:null, conn:null, peer:null, retry:null, stopped:false, auto:false, error:''};
 
 function studentStart(code){
+  document.body.classList.add('student');           // iPad: kein Klang-Menü, keine Atmosphäre
   code = String(code || '').trim().toUpperCase();
   if (code.length !== 5) return askCode();
   S.code = code;
@@ -1492,7 +1576,9 @@ function sData(d){
     // bei gleicher Frage nicht neu zeichnen, wenn sich nichts Wichtiges geändert hat
     if (prev && prev.phase === d.phase && d.phase === 'question' && prev.qi === d.qi && prev.answered === d.answered) return;
     sRender('state');
-    if (d.phase === 'lobby' && d.team != null && (!prev || prev.team !== d.team) && d.hat){ confetti(90); sound('reveal'); }
+    if (d.phase === 'lobby' && d.team != null && (!prev || prev.team !== d.team) && d.hat) confetti(90);
+    // einziger Ton auf dem iPad: ein Zauberspruch, wenn man Punkte bekommt
+    if (d.phase === 'reveal' && d.last && d.last.correct && d.last.pts > 0 && !(prev && prev.phase === 'reveal' && prev.qi === d.qi)) sSpellSound();
     if (d.phase === 'end' || (d.phase === 'reveal' && d.last && d.last.correct)) confetti(d.phase === 'end' ? 200 : 60);
   }
   else if (d.t === 'kicked'){
@@ -1591,7 +1677,7 @@ function sRender(mode){
     app.innerHTML = `<div class="screen">${sHead()}<div class="s-res ${cls}">
       <div class="s-big">${L.correct ? '🎉' : cls === 'none' ? '⏰' : '😬'}</div>
       <h1 style="margin:0">${L.correct ? 'Richtig!' : cls === 'none' ? 'Zeit abgelaufen' : 'Leider falsch'}</h1>
-      ${L.correct ? `<div style="font-size:2.2rem;font-weight:900">+${L.pts}</div>${L.bonus ? `<div>🔥 ${d.streak}er-Serie: +${L.bonus} Bonus</div>` : ''}`
+      ${L.correct ? `<div class="spell">✨ ${SPELLS[(d.qi + (d.name || '').length) % SPELLS.length]} ✨</div><div style="font-size:2.2rem;font-weight:900">+${L.pts}</div>${L.bonus ? `<div>🔥 ${d.streak}er-Serie: +${L.bonus} Bonus</div>` : ''}`
                   : `<p style="font-size:1.3rem">Richtig war: <b>${esc(d.a[d.c])}</b></p>`}
       </div>${sStats()}</div>`;
   } else if (d.phase === 'end'){
@@ -1601,7 +1687,25 @@ function sRender(mode){
       <p style="font-size:1.2rem">Du hast ${d.correct} von ${d.total} Fragen richtig beantwortet und ${d.score} Punkte gesammelt. Super gemacht! 🌟</p></div></div>`;
   }
 }
+/* iPad-Ton: alles stumm, außer einem kurzen Zauber-Klang bei Punkten.
+   Per WebAudio, beim ersten Tippen freigeschaltet (iPads erlauben Ton erst nach einer Berührung). */
+let SAC = null, SPELL_BUF = null;
+function sUnlockAudio(){
+  try{
+    SAC = SAC || new (window.AudioContext || window.webkitAudioContext)();
+    if (SAC.state === 'suspended') SAC.resume();
+    const b = SAC.createBuffer(1, 1, 22050), s = SAC.createBufferSource(); s.buffer = b; s.connect(SAC.destination); s.start(0);
+    if (!SPELL_BUF) fetch('assets/audio/fx/zauber-punkte.mp3').then(r => r.arrayBuffer())
+      .then(a => new Promise((ok, no) => SAC.decodeAudioData(a, ok, no))).then(buf => { SPELL_BUF = buf; }).catch(() => {});
+  }catch(e){}
+}
+function sSpellSound(){
+  if (!SAC || !SPELL_BUF) return;
+  try{ const s = SAC.createBufferSource(), g = SAC.createGain(); s.buffer = SPELL_BUF; g.gain.value = .8; s.connect(g); g.connect(SAC.destination); s.start(); }catch(e){}
+}
+const SPELLS = ['Punktus Maximus!','Sternicus Funkelus!','Brillantia Glorius!','Wissenus Triumphus!','Klugus Kopfus!','Blitzus Schnellus!','Funkelia Fantastica!','Gewinnikus Grandios!'];
 function sSubmit(){
+  sUnlockAudio();
   S.name = ($('#sname').value || '').trim(); S.error = '';
   if (S.name.length < 2){ S.error = 'Bitte gib einen Spitznamen mit mindestens 2 Zeichen ein.'; return sRender('form'); }
   if (S.hello && S.hello.mode === 'hat') S.team = -1;
@@ -1610,12 +1714,14 @@ function sSubmit(){
   sJoin();
 }
 function sChooseCat(id, btn){
+  sUnlockAudio();
   if (!S.conn || !S.conn.open){ toast('Keine Verbindung!'); return; }
   S.conn.send({t:'pick', cat:id});
   document.querySelectorAll('.s-cats .picktile').forEach(b => b.disabled = true);
   if (btn) btn.style.outline = '6px solid #e2b84a';
 }
 function sAnswer(i){
+  sUnlockAudio();
   const d = S.state; if (!d || d.phase !== 'question' || d.answered != null) return;
   if (!S.conn || !S.conn.open){ toast('Keine Verbindung!'); return; }
   S.conn.send({t:'answer', qi:d.qi, choice:i});
@@ -1629,7 +1735,7 @@ function sTick(){
 }
 
 </script>
-<script src="expansions.js?v=3"></script>
+<script src="expansions.js?v=4"></script>
 <script>boot();</script>
 </body>
 </html>

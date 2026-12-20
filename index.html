@@ -368,7 +368,7 @@ body,.pchip,.plist,.ptbl,.qtext,.opt,.s-opt,.info,.revealbar,.note,input,select,
 @media(max-width:700px){.pickgrid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="cinematic.css?v=2">
+<link rel="stylesheet" href="cinematic.css?v=3">
 <link rel="preload" as="image" href="assets/great-hall.png">
 <meta name="theme-color" content="#0b1013">
 </head>
@@ -519,17 +519,20 @@ const PH = new Set(DEFAULTS.fa.map(x => x.q));
 const isPH = q => PH.has((q.q || '').trim());
 const clone = o => JSON.parse(JSON.stringify(o));
 
+const BUILTIN_CATS = clone(CATS);
+try {const saved=JSON.parse(localStorage.getItem('quizArena.categories')||'null');if(Array.isArray(saved)){for(const c of saved){if(!c||!/^cat_[a-z0-9]+$/.test(c.id)||typeof c.name!=='string')continue;if(!CATS.some(x=>x.id===c.id))CATS.push({id:c.id,name:c.name.slice(0,40).replace(/[<>&"']/g,''),emoji:String(c.emoji||'✦').slice(0,12).replace(/[<>&"']/g,''),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#355768'});}}}catch(e){}
 let QSTORE = loadQuestions();
+for(const c of CATS){QSTORE[c.id] ||= []; QSTORE[c.id].forEach((q,i,a)=>{if(![100,200,300,400,500].includes(q.value))q.value=100*(1+Math.min(4,Math.floor(i*5/Math.max(1,a.length))));});}
 function loadQuestions(){
   try{
     const s = JSON.parse(localStorage.getItem('quizArena.questions') || 'null');
     if (s && typeof s === 'object'){
-      for (const c of CATS) if (!Array.isArray(s[c.id])) s[c.id] = clone(DEFAULTS[c.id]);
+      for (const c of CATS) if (!Array.isArray(s[c.id])) s[c.id] = clone(DEFAULTS[c.id] || []);
       // Update: neue Standardfragen zu bereits gespeicherten Fragen hinzufügen (eigene bleiben erhalten)
       if ((+localStorage.getItem('quizArena.qver') || 1) < 2){
         for (const c of CATS) if (c.id !== 'fa'){
           const have = new Set(s[c.id].map(q => q.q));
-          DEFAULTS[c.id].forEach(q => { if (!have.has(q.q)) s[c.id].push(clone(q)); });
+          (DEFAULTS[c.id] || []).forEach(q => { if (!have.has(q.q)) s[c.id].push(clone(q)); });
         }
         localStorage.setItem('quizArena.questions', JSON.stringify(s));
       }
@@ -653,7 +656,7 @@ function doLogin(){
 function forgotPin(){
   if (!confirm('PIN zurücksetzen?\n\nZum Schutz werden dabei auch alle selbst geschriebenen Fragen auf diesem Gerät gelöscht (vorher am besten exportieren). Danach kann eine neue PIN festgelegt werden.')) return;
   localStorage.removeItem('quizArena.pin'); localStorage.removeItem('quizArena.questions'); localStorage.removeItem('quizArena.host');
-  QSTORE = clone(DEFAULTS); renderLogin();
+  QSTORE = Object.fromEntries(CATS.map(c=>[c.id,clone(DEFAULTS[c.id]||[])])); renderLogin();
 }
 function logout(){ sessionStorage.removeItem('quizArena.teacher'); renderHome(); }
 function changePin(){ if (!confirm('Neue PIN festlegen?')) return; localStorage.removeItem('quizArena.pin'); sessionStorage.removeItem('quizArena.teacher'); renderLogin(); }
@@ -748,7 +751,7 @@ function toggleCat(id){
 // Frage spielfertig machen: leere Antworten weg, Antworten mischen
 function prepQ(q, catId){
   const opts = shuffle(q.a.map((t,j)=>({t:(t||'').trim(), ok:j===q.c})).filter(o=>o.t));
-  return {cat:catId, q:q.q.trim(), e:q.e||'', info:q.info||'', a:opts.map(o=>o.t), c:opts.findIndex(o=>o.ok)};
+  return {cat:catId, q:q.q.trim(), e:q.e||'', info:q.info||'', value:q.value||100, a:opts.map(o=>o.t), c:opts.findIndex(o=>o.ok)};
 }
 // Modus „Gemischt“: zieht s.total Fragen (Standard 20) reihum aus allen gewählten Kategorien
 // und spielt sie bunt gemischt – nie zweimal hintereinander dieselbe Kategorie (solange möglich).
@@ -1201,7 +1204,7 @@ function renderLobby(){
 }
 function renderIntro(){
   const cat=catById(H.questions[H.qi].cat),t=H.pickedBy?.team!=null?TEAMS[H.pickedBy.team]:null;
-  app.innerHTML=`<div class="screen center round-cinematic" style="--c:${cat.color}"><div class="cinema-particles" aria-hidden="true"></div><p class="eyebrow">DIE NÄCHSTE PRÜFUNG · RUNDE ${H.qi+1}</p><div class="spell-ring" aria-hidden="true">${cat.emoji}</div><h1>${cat.name}</h1><p class="sub">${t?t.name+' hat gewählt.':'Die Halle wird still.'} Macht euch bereit.</p><button id="primary" class="btn ghost" onclick="startQuestion()">Weiter zur Frage</button><div class="scene-progress" aria-hidden="true"></div></div>`;
+  app.innerHTML=`<div class="screen center round-cinematic" style="--c:${cat.color}"><div class="cinema-particles" aria-hidden="true"></div><p class="eyebrow">DIE NÄCHSTE PRÜFUNG · RUNDE ${H.settings.mode==='jeopardy'?H.extra.used.length:H.qi+1}</p><div class="spell-ring" aria-hidden="true">${cat.emoji}</div><h1>${cat.name}</h1><p class="sub">${t?t.name+' hat gewählt.':'Die Halle wird still.'} Macht euch bereit.</p><button id="primary" class="btn ghost" onclick="startQuestion()">Weiter zur Frage</button><div class="scene-progress" aria-hidden="true"></div></div>`;
 }
 // Punktetabelle der Räume (gut lesbar für die letzte Reihe)
 function scoreTable(){
@@ -1625,7 +1628,8 @@ function sTick(){
   el.textContent = (d.answered == null ? '⏱ ' : '') + sec + ' s';
 }
 
-boot();
 </script>
+<script src="expansions.js?v=3"></script>
+<script>boot();</script>
 </body>
 </html>
